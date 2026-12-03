@@ -7,9 +7,8 @@ internal subnet is replaced with demo addresses, the dashboard user
 passwords are demo passwords, and no real branch credentials or internal
 IPs are included.
 
-Access is protected by a password gate (only the password's hash is stored
-in the page). After the gate, the dashboard's own login accepts the demo
-accounts (all use password `demo2026`):
+Access is protected by the dashboard's own login. The demo accounts (all
+use password `demo2026`):
 
 - navin.chhuk — Super Admin
 - it.operator — IT Operator
