@@ -1,0 +1,3030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BIDC Bank - Siem Reap Branch | IT Asset & Infrastructure Dashboard (2026)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- jsPDF & jsPDF-AutoTable CDNs for Client-Side PDF Reporting -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Font Awesome for Crisp Banking Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        bidcNavy: '#1B365D',
+                        bidcNavyDark: '#12243F',
+                        bidcAccent: '#2B5B9E',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F4F6F9;
+            color: #1E293B;
+        }
+        .tab-active {
+            border-bottom: 3px solid #1B365D;
+            color: #1B365D;
+            font-weight: 600;
+            background-color: #EFF4FA;
+        }
+        /* Custom scrollbar for dense banking tables */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F1F5F9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94A3B8;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased">
+
+    <!-- Top Corporate Header -->
+    <header class="bg-[#1B365D] text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                <!-- Brand & Title -->
+                <div class="flex items-center gap-3.5">
+                    <div class="w-10 h-10 rounded-lg bg-white/10 border border-white/20 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-building-columns text-xl text-amber-300"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-lg sm:text-xl font-bold tracking-tight">BIDC Bank — Siem Reap Branch</h1>
+                            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
+                                2026 Audit Live
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-300">IT Asset, Workstation &amp; Subnet Infrastructure Governance (<span class="font-mono">10.20.30.0/24</span>)</p>
+                    </div>
+                </div>
+
+                <!-- Header Data Controls -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/10 border border-white/15 cursor-pointer select-none" title="Automatically re-run all 7 compliance checks whenever any asset is added, edited, deleted, or imported">
+                        <input type="checkbox" id="autoAuditToggle" checked onchange="toggleAutoAuditSetting(this.checked)" class="rounded border-white/30 text-emerald-500 focus:ring-0">
+                        <span class="text-slate-100">Auto-Audit On Edit</span>
+                    </label>
+                    <button onclick="manualRunAutoAudit()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400/30 shadow-xs transition">
+                        <i class="fa-solid fa-radar"></i>
+                        <span>Run Auto Audit</span>
+                    </button>
+                    <button onclick="openPdfModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 border border-white/15 transition">
+                        <i class="fa-solid fa-file-pdf text-rose-300"></i>
+                        <span>Export PDF</span>
+                    </button>
+                    <button onclick="exportCSV()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 border border-white/15 transition">
+                        <i class="fa-solid fa-file-csv text-emerald-300"></i>
+                        <span>Export CSV</span>
+                    </button>
+                    <button onclick="exportJSON()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 border border-white/15 transition">
+                        <i class="fa-solid fa-download text-sky-300"></i>
+                        <span>Backup JSON</span>
+                    </button>
+                    <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 border border-white/15 transition cursor-pointer">
+                        <i class="fa-solid fa-upload text-amber-300"></i>
+                        <span>Restore JSON</span>
+                        <input type="file" id="importJsonInput" accept=".json" class="hidden" onchange="importJSON(event)">
+                    </label>
+                    <button onclick="openResetModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-rose-600/80 hover:bg-rose-600 border border-rose-400/30 transition">
+                        <i class="fa-solid fa-rotate-left"></i>
+                        <span>Reset 2026 Audit</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Dynamic KPI Strip -->
+        <section aria-label="Key Performance Indicators" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5" id="kpiContainer">
+            <!-- Populated dynamically via JS -->
+        </section>
+
+        <!-- Navigation Tabs -->
+        <nav class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+            <div class="flex min-w-max border-b border-slate-200">
+                <button onclick="switchTab('overview')" id="tab-overview" class="tab-btn tab-active px-5 py-3.5 text-sm flex items-center gap-2 transition">
+                    <i class="fa-solid fa-chart-pie"></i>
+                    <span>Overview &amp; Audit Alerts</span>
+                </button>
+                <button onclick="switchTab('audit')" id="tab-audit" class="tab-btn px-5 py-3.5 text-sm text-slate-600 hover:text-slate-900 hover:bg-slate-50 flex items-center gap-2 transition">
+                    <i class="fa-solid fa-clipboard-check"></i>
+                    <span>Auto Audit Center</span>
+                    <span id="badge-audit-count" class="px-2 py-0.5 text-xs rounded-full bg-amber-100 text-amber-800 font-bold">0</span>
+                </button>
+                <button onclick="switchTab('workstations')" id="tab-workstations" class="tab-btn px-5 py-3.5 text-sm text-slate-600 hover:text-slate-900 hover:bg-slate-50 flex items-center gap-2 transition">
+                    <i class="fa-solid fa-desktop"></i>
+                    <span>Workstations Manager</span>
+                    <span id="badge-ws-count" class="px-2 py-0.5 text-xs rounded-full bg-slate-100 text-slate-700 font-semibold">29</span>
+                </button>
+                <button onclick="switchTab('network')" id="tab-network" class="tab-btn px-5 py-3.5 text-sm text-slate-600 hover:text-slate-900 hover:bg-slate-50 flex items-center gap-2 transition">
+                    <i class="fa-solid fa-network-wired"></i>
+                    <span>Network &amp; Peripherals</span>
+                    <span id="badge-net-count" class="px-2 py-0.5 text-xs rounded-full bg-slate-100 text-slate-700 font-semibold">40</span>
+                </button>
+                <button onclick="switchTab('subnet')" id="tab-subnet" class="tab-btn px-5 py-3.5 text-sm text-slate-600 hover:text-slate-900 hover:bg-slate-50 flex items-center gap-2 transition">
+                    <i class="fa-solid fa-sitemap"></i>
+                    <span>Subnet IP Map (10.20.30.x)</span>
+                </button>
+                <button onclick="switchTab('vault')" id="tab-vault" class="tab-btn px-5 py-3.5 text-sm text-slate-600 hover:text-slate-900 hover:bg-slate-50 flex items-center gap-2 transition">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    <span>Credentials Vault</span>
+                </button>
+            </div>
+        </nav>
+
+        <!-- ==================== VIEW 1: OVERVIEW & AUDIT ALERTS ==================== -->
+        <section id="view-overview" class="tab-view space-y-6">
+            <!-- Charts Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Chart 1: Department Workstation Readiness -->
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <h2 class="text-sm font-bold text-slate-800">Department Workstation Readiness</h2>
+                            <p class="text-xs text-slate-500">Compliance status by branch unit</p>
+                        </div>
+                        <span class="p-2 rounded-lg bg-slate-100 text-[#1B365D]"><i class="fa-solid fa-building"></i></span>
+                    </div>
+                    <div class="relative h-64">
+                        <canvas id="deptChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Chart 2: OS Distribution -->
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <h2 class="text-sm font-bold text-slate-800">Operating System Distribution</h2>
+                            <p class="text-xs text-slate-500">Active assigned workstations</p>
+                        </div>
+                        <span class="p-2 rounded-lg bg-slate-100 text-[#1B365D]"><i class="fa-brands fa-windows"></i></span>
+                    </div>
+                    <div class="relative h-64">
+                        <canvas id="osChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Chart 3: Network & Peripheral Breakdown -->
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <h2 class="text-sm font-bold text-slate-800">Network &amp; Peripheral Breakdown</h2>
+                            <p class="text-xs text-slate-500">40 branch infrastructure endpoints</p>
+                        </div>
+                        <span class="p-2 rounded-lg bg-slate-100 text-[#1B365D]"><i class="fa-solid fa-server"></i></span>
+                    </div>
+                    <div class="relative h-64">
+                        <canvas id="netChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actionable IT Risk & Anomaly Highlights -->
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-triangle-exclamation text-amber-500"></i>
+                            <span>Live Auto-Audit &amp; Compliance Findings (2026)</span>
+                            <span id="overviewHealthPill" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Health: --%</span>
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Real-time automated detection across 7 security, lifecycle, IP subnet, and Active Directory governance rules</p>
+                    </div>
+                    <div class="flex items-center gap-3 self-start sm:self-auto">
+                        <button onclick="switchTab('audit')" class="text-xs font-semibold text-emerald-700 hover:underline">
+                            Open Auto Audit Center &rarr;
+                        </button>
+                        <button onclick="switchTab('workstations')" class="text-xs font-semibold text-[#1B365D] hover:underline">
+                            Manage Workstations &rarr;
+                        </button>
+                    </div>
+                </div>
+
+                <div id="auditAlertsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                    <!-- Populated dynamically based on live runAutoAudit() state -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 1B: AUTO AUDIT CENTER ==================== -->
+        <section id="view-audit" class="tab-view hidden space-y-6">
+            <!-- Top Compliance Health Score & Configurable Baselines -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Health Score Card -->
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Branch Compliance Health Score</span>
+                            <span id="auditLastRunBadge" class="text-[11px] font-mono text-slate-400">Checked: --</span>
+                        </div>
+                        <div class="mt-3 flex items-end gap-3">
+                            <span id="auditHealthScoreValue" class="text-4xl font-bold text-[#1B365D]">--%</span>
+                            <span id="auditHealthStatusLabel" class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700 mb-1">Evaluating...</span>
+                        </div>
+                        <div class="w-full bg-slate-100 rounded-full h-3 mt-3 overflow-hidden border border-slate-200">
+                            <div id="auditHealthBar" class="bg-emerald-600 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
+                        <span id="auditRulePassSummary">0 of 7 rule categories fully passed</span>
+                        <span id="auditTotalOpenIssues" class="font-bold text-amber-700">0 open items</span>
+                    </div>
+                </div>
+
+                <!-- Configurable Audit Baselines & Bulk Helpers -->
+                <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between gap-4">
+                    <div>
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                            <div>
+                                <h2 class="text-sm font-bold text-slate-800">Configurable Compliance Baselines &amp; Automation Controls</h2>
+                                <p class="text-xs text-slate-500">Adjust target standards below — the auto-audit engine immediately re-scores your entire inventory</p>
+                            </div>
+                            <button onclick="manualRunAutoAudit(true)" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#1B365D] hover:bg-[#12243F] text-white transition shrink-0">
+                                <i class="fa-solid fa-rotate"></i>
+                                <span>Re-Scan Now</span>
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mt-3.5">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Target Chrome Major Version</label>
+                                <input type="number" id="baselineChromeMajor" min="100" max="250" value="138" onchange="updateAuditBaselines()" class="w-full px-3 py-1.5 text-xs sm:text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:border-[#1B365D]">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Target Windows 11 Build</label>
+                                <select id="baselineWin11Build" onchange="updateAuditBaselines()" class="w-full px-3 py-1.5 text-xs sm:text-sm font-mono border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-[#1B365D]">
+                                    <option value="23H2">23H2 (Minimum Standard)</option>
+                                    <option value="24H2">24H2 (Latest Release)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Quick Fleet Remediation</label>
+                                <button onclick="bulkSyncAuditNotes()" class="w-full py-1.5 px-3 rounded-lg text-xs font-semibold border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 transition">
+                                    <i class="fa-solid fa-wand-magic-sparkles text-[#1B365D] mr-1"></i>
+                                    Sync Notes With Live Audit
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 7 Rule Categories Status Pills -->
+                    <div id="auditRuleSummaryPills" class="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Active Findings vs Resolved / Passed Checks -->
+            <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                <!-- Open Findings List (2 cols) -->
+                <div class="xl:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                                <i class="fa-solid fa-list-check text-amber-500"></i>
+                                <span>Detected Asset Findings &amp; One-Click Remediation</span>
+                            </h3>
+                            <p class="text-xs text-slate-500">Click "Fix / Edit Asset" to open the record directly, or use quick-fix actions to remediate immediately</p>
+                        </div>
+                        <select id="auditSeverityFilter" onchange="renderAutoAuditCenter()" class="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white">
+                            <option value="ALL">All Severities</option>
+                            <option value="CRITICAL">Critical Only</option>
+                            <option value="HIGH">High Risk Only</option>
+                            <option value="MEDIUM">Lifecycle / Medium</option>
+                            <option value="LOW">Hygiene / Low</option>
+                        </select>
+                    </div>
+                    <div id="auditFindingsList" class="divide-y divide-slate-100 mt-2 max-h-[540px] overflow-y-auto pr-1">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+
+                <!-- Right Column: Passed/Resolved Rules & Persistent Audit Change History Log -->
+                <div class="space-y-6">
+                    <!-- Passed / Resolved Checks -->
+                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+                        <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2 pb-3 border-b border-slate-100">
+                            <i class="fa-solid fa-circle-check text-emerald-600"></i>
+                            <span>Passed &amp; Resolved Checks</span>
+                        </h3>
+                        <div id="auditPassedList" class="space-y-2.5 mt-3">
+                            <!-- Rendered dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Persistent Audit Change History Log -->
+                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+                        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                                <i class="fa-solid fa-clock-rotate-left text-[#1B365D]"></i>
+                                <span>Audit Change History Log</span>
+                            </h3>
+                            <button onclick="clearAuditHistory()" class="text-[11px] text-slate-400 hover:text-rose-600">Clear Log</button>
+                        </div>
+                        <div id="auditHistoryLog" class="space-y-2.5 mt-3 max-h-64 overflow-y-auto pr-1">
+                            <!-- Rendered dynamically -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 2: WORKSTATIONS MANAGER ==================== -->
+        <section id="view-workstations" class="tab-view hidden space-y-4">
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5">
+                <!-- Controls Toolbar -->
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-slate-200">
+                    <div class="flex flex-wrap items-center gap-2.5 flex-1">
+                        <!-- Search -->
+                        <div class="relative flex-1 min-w-[220px] max-w-md">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                            <input type="text" id="wsSearch" oninput="renderWorkstationsTable()" placeholder="Search ID, user, hostname, IP, model..." class="w-full pl-8 pr-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1B365D]/30 focus:border-[#1B365D]">
+                        </div>
+                        <!-- Department Filter -->
+                        <select id="wsDeptFilter" onchange="renderWorkstationsTable()" class="px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-[#1B365D]">
+                            <option value="ALL">All Departments</option>
+                            <option value="BOM">BOM (Board of Management)</option>
+                            <option value="CSD">CSD (Customer Service)</option>
+                            <option value="CRD">CRD (Credit)</option>
+                            <option value="GAG">GAG (General Admin)</option>
+                        </select>
+                        <!-- Status Filter -->
+                        <select id="wsStatusFilter" onchange="renderWorkstationsTable()" class="px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-[#1B365D]">
+                            <option value="ALL">All Statuses</option>
+                            <option value="Active">Active</option>
+                            <option value="Upgrade Needed">Upgrade Needed (Win 10)</option>
+                            <option value="Replace / Hardware Limit">Replace / Hardware Limit</option>
+                            <option value="Critical Risk (Win 7)">Critical Risk (Win 7)</option>
+                            <option value="Vacant / Spare">Vacant / Spare</option>
+                        </select>
+                    </div>
+                    <button onclick="openWsModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-[#1B365D] hover:bg-[#12243F] text-white shadow-sm transition shrink-0">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>Add Workstation</span>
+                    </button>
+                </div>
+
+                <!-- Table Container -->
+                <div class="overflow-x-auto mt-4">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+                                <th class="py-3 px-3">Asset ID</th>
+                                <th class="py-3 px-3">Dept</th>
+                                <th class="py-3 px-3">Assigned User &amp; Role</th>
+                                <th class="py-3 px-3">Hardware &amp; Hostname</th>
+                                <th class="py-3 px-3">OS / Build</th>
+                                <th class="py-3 px-3">Chrome</th>
+                                <th class="py-3 px-3">IP Address</th>
+                                <th class="py-3 px-3 text-center">KSE</th>
+                                <th class="py-3 px-3">Status</th>
+                                <th class="py-3 px-3">Audit Notes</th>
+                                <th class="py-3 px-3 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="wsTableBody" class="divide-y divide-slate-100 text-xs sm:text-[13px]">
+                            <!-- Rendered dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="wsEmptyState" class="hidden py-10 text-center text-slate-500 text-sm">
+                    No workstations match your current filter criteria.
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 3: NETWORK & PERIPHERALS ==================== -->
+        <section id="view-network" class="tab-view hidden space-y-4">
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-slate-200">
+                    <div class="flex flex-wrap items-center gap-2.5 flex-1">
+                        <div class="relative flex-1 min-w-[220px] max-w-md">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                            <input type="text" id="netSearch" oninput="renderNetworkTable()" placeholder="Search device name, location, IP, notes..." class="w-full pl-8 pr-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1B365D]/30 focus:border-[#1B365D]">
+                        </div>
+                        <select id="netCatFilter" onchange="renderNetworkTable()" class="px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-[#1B365D]">
+                            <option value="ALL">All Device Categories (40)</option>
+                            <option value="Printer / MFP">Printers / MFPs</option>
+                            <option value="Money Counter">Money Counters</option>
+                            <option value="IP Phone / Telecom">IP Phones / Telecom</option>
+                            <option value="File Server">File Servers</option>
+                            <option value="ATM Terminal">ATM Terminals</option>
+                            <option value="ATM Camera">ATM Cameras</option>
+                            <option value="CCTV Recorder">CCTV Recorders</option>
+                        </select>
+                    </div>
+                    <button onclick="openNetModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-[#1B365D] hover:bg-[#12243F] text-white shadow-sm transition shrink-0">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>Add Network Device</span>
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto mt-4">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+                                <th class="py-3 px-3">#</th>
+                                <th class="py-3 px-3">Category</th>
+                                <th class="py-3 px-3">Device / Model Name</th>
+                                <th class="py-3 px-3">Department / Location</th>
+                                <th class="py-3 px-3">IP Address</th>
+                                <th class="py-3 px-3">Status</th>
+                                <th class="py-3 px-3">Technical Notes</th>
+                                <th class="py-3 px-3 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="netTableBody" class="divide-y divide-slate-100 text-xs sm:text-[13px]">
+                            <!-- Rendered dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="netEmptyState" class="hidden py-10 text-center text-slate-500 text-sm">
+                    No network devices match your current filter criteria.
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 4: SUBNET IP MAP ==================== -->
+        <section id="view-subnet" class="tab-view hidden space-y-4">
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-800">Branch Subnet Allocation Map — <span class="font-mono text-[#1B365D]">10.20.30.0 / 24</span></h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Visual host map (.1 to .254). Hover or click any IP tile to inspect assigned hardware or available address blocks.</p>
+                    </div>
+                    <!-- Legend -->
+                    <div class="flex flex-wrap items-center gap-3 text-xs">
+                        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-500 inline-block"></span> Workstation</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-500 inline-block"></span> OS Risk / Alert PC</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-sky-600 inline-block"></span> Server / Printer / Phone</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-indigo-600 inline-block"></span> ATM &amp; CCTV</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-slate-100 border border-slate-300 inline-block"></span> Free / Unassigned</span>
+                    </div>
+                </div>
+
+                <!-- IP Grid -->
+                <div id="subnetGrid" class="grid grid-cols-4 sm:grid-cols-8 md:grid-cols-12 lg:grid-cols-16 gap-1.5 mt-5">
+                    <!-- Rendered dynamically -->
+                </div>
+
+                <!-- Selected IP Inspector -->
+                <div id="ipInspector" class="mt-5 p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="text-xs sm:text-sm text-slate-600">
+                        <i class="fa-solid fa-circle-info text-[#1B365D] mr-1.5"></i>
+                        Click any IP address block above to inspect host details or assign a new device.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 5: CREDENTIALS VAULT ==================== -->
+        <section id="view-vault" class="tab-view hidden space-y-4">
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h2 class="text-base font-bold text-slate-800">Restricted IT Infrastructure Credentials Vault</h2>
+                            <span class="px-2 py-0.5 text-[11px] font-semibold rounded bg-amber-100 text-amber-800 border border-amber-200">IT Admin Eyes Only</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-0.5">Passwords are masked by default. Toggle visibility per record or copy directly to clipboard.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="toggleAllPasswords()" id="toggleAllVaultBtn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-slate-300 hover:bg-slate-50 text-slate-700 transition">
+                            <i class="fa-solid fa-eye"></i>
+                            <span>Reveal All</span>
+                        </button>
+                        <button onclick="openVaultModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#1B365D] hover:bg-[#12243F] text-white transition">
+                            <i class="fa-solid fa-plus"></i>
+                            <span>Add Credential</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="vaultGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-5">
+                    <!-- Rendered dynamically -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 mt-10 py-4 px-4 sm:px-6 lg:px-8 text-xs text-slate-500">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+            <p>BIDC Bank (Bank for Investment and Development of Cambodia) — Siem Reap Branch IT Governance</p>
+            <p id="lastUpdatedLabel" class="font-mono text-[11px] text-slate-400">Source: LIST PC-DEVICE UPDATE 2026.xlsx</p>
+        </div>
+    </footer>
+
+    <!-- ==================== MODALS ==================== -->
+
+    <!-- Workstation Add/Edit Modal -->
+    <div id="wsModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-2xl overflow-hidden">
+            <div class="bg-[#1B365D] text-white px-5 py-3.5 flex items-center justify-between">
+                <h3 id="wsModalTitle" class="font-bold text-sm sm:text-base">Add / Edit Workstation</h3>
+                <button onclick="closeWsModal()" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form id="wsForm" onsubmit="saveWorkstation(event)" class="p-5 space-y-4 max-h-[85vh] overflow-y-auto">
+                <input type="hidden" id="wsEditIndex" value="-1">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Asset ID *</label>
+                        <input type="text" id="wsId" required placeholder="SRB-PC-030" class="w-full px-3 py-2 text-xs sm:text-sm font-mono border border-slate-300 rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Department *</label>
+                        <select id="wsDept" required class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg bg-white">
+                            <option value="BOM">BOM</option>
+                            <option value="CSD">CSD</option>
+                            <option value="CRD">CRD</option>
+                            <option value="GAG">GAG</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Status *</label>
+                        <select id="wsStatus" required class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg bg-white">
+                            <option value="Active">Active</option>
+                            <option value="Upgrade Needed">Upgrade Needed</option>
+                            <option value="Replace / Hardware Limit">Replace / Hardware Limit</option>
+                            <option value="Critical Risk (Win 7)">Critical Risk (Win 7)</option>
+                            <option value="Vacant / Spare">Vacant / Spare</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Staff / Assigned User *</label>
+                        <input type="text" id="wsUser" required placeholder="Full Name or Unassigned / Spare Slot" class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Position / Role *</label>
+                        <input type="text" id="wsRole" required placeholder="e.g. Officer, Cashier, Manager" class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Hardware Model</label>
+                        <input type="text" id="wsModel" placeholder="e.g. Dell OptiPlex 5000" class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">AD Hostname</label>
+                        <input type="text" id="wsHostname" placeholder="e.g. SRB-CSD-DES008" class="w-full px-3 py-2 text-xs sm:text-sm font-mono border border-slate-300 rounded-lg">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Operating System</label>
+                        <input type="text" id="wsOs" placeholder="Windows 11 Pro" class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">OS Build</label>
+                        <input type="text" id="wsBuild" placeholder="23H2 / 24H2" class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Chrome Version</label>
+                        <input type="text" id="wsChrome" placeholder="138.0.7204.158" class="w-full px-3 py-2 text-xs sm:text-sm font-mono border border-slate-300 rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">IP Address</label>
+                        <input type="text" id="wsIp" placeholder="10.20.30.50" class="w-full px-3 py-2 text-xs sm:text-sm font-mono border border-slate-300 rounded-lg">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 items-center">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">KSE Software Installed</label>
+                        <select id="wsKse" class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg bg-white">
+                            <option value="Yes">Yes</option>
+                            <option value="No">No</option>
+                        </select>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Audit &amp; Technical Notes</label>
+                        <input type="text" id="wsNotes" placeholder="Compliance notes, upgrade remarks..." class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg">
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+                    <button type="button" onclick="closeWsModal()" class="px-4 py-2 rounded-lg text-xs font-semibold border border-slate-300 text-slate-700 hover:bg-slate-50">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-lg text-xs font-semibold bg-[#1B365D] hover:bg-[#12243F] text-white">Save Workstation</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Network Device Add/Edit Modal -->
+    <div id="netModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg overflow-hidden">
+            <div class="bg-[#1B365D] text-white px-5 py-3.5 flex items-center justify-between">
+                <h3 id="netModalTitle" class="font-bold text-sm sm:text-base">Add / Edit Network Device</h3>
+                <button onclick="closeNetModal()" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form id="netForm" onsubmit="saveNetworkDevice(event)" class="p-5 space-y-4">
+                <input type="hidden" id="netEditIndex" value="-1">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Category *</label>
+                        <select id="netCategory" required class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg bg-white">
+                            <option value="Printer / MFP">Printer / MFP</option>
+                            <option value="Money Counter">Money Counter</option>
+                            <option value="IP Phone / Telecom">IP Phone / Telecom</option>
+                            <option value="File Server">File Server</option>
+                            <option value="ATM Terminal">ATM Terminal</option>
+                            <option value="ATM Camera">ATM Camera</option>
+                            <option value="CCTV Recorder">CCTV Recorder</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">IP Address *</label>
+                        <input type="text" id="netIp" required placeholder="10.20.30.95" class="w-full px-3 py-2 text-xs sm:text-sm font-mono border border-slate-300 rounded-lg">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Device / Model Name *</label>
+                    <input type="text" id="netName" required placeholder="e.g. HP LaserJet Pro MFP" class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Department / Location *</label>
+                        <input type="text" id="netLocation" required placeholder="e.g. CSD, CRD, Server Room" class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Operational Status</label>
+                        <select id="netStatus" class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg bg-white">
+                            <option value="Online">Online</option>
+                            <option value="Maintenance">Maintenance</option>
+                            <option value="Offline">Offline</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Notes</label>
+                    <input type="text" id="netNotes" placeholder="Pairing info, extension number, port..." class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg">
+                </div>
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+                    <button type="button" onclick="closeNetModal()" class="px-4 py-2 rounded-lg text-xs font-semibold border border-slate-300 text-slate-700 hover:bg-slate-50">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-lg text-xs font-semibold bg-[#1B365D] hover:bg-[#12243F] text-white">Save Device</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Credential Add/Edit Modal -->
+    <div id="vaultModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
+            <div class="bg-[#1B365D] text-white px-5 py-3.5 flex items-center justify-between">
+                <h3 id="vaultModalTitle" class="font-bold text-sm sm:text-base">Add / Edit Credential</h3>
+                <button onclick="closeVaultModal()" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form id="vaultForm" onsubmit="saveVaultItem(event)" class="p-5 space-y-4">
+                <input type="hidden" id="vaultEditIndex" value="-1">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">System / Device Label *</label>
+                    <input type="text" id="vaultSystem" required placeholder="e.g. Core Switch Management" class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Target IP / Scope</label>
+                    <input type="text" id="vaultScope" placeholder="e.g. 10.20.30.1 or All Domain PCs" class="w-full px-3 py-2 text-xs sm:text-sm font-mono border border-slate-300 rounded-lg">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Username *</label>
+                        <input type="text" id="vaultUser" required placeholder="admin" class="w-full px-3 py-2 text-xs sm:text-sm font-mono border border-slate-300 rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Password *</label>
+                        <input type="text" id="vaultPass" required placeholder="••••••••" class="w-full px-3 py-2 text-xs sm:text-sm font-mono border border-slate-300 rounded-lg">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+                    <button type="button" onclick="closeVaultModal()" class="px-4 py-2 rounded-lg text-xs font-semibold border border-slate-300 text-slate-700 hover:bg-slate-50">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-lg text-xs font-semibold bg-[#1B365D] hover:bg-[#12243F] text-white">Save Credential</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Custom Confirmation Modal (Replaces window.confirm) -->
+    <div id="confirmModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm p-5 space-y-4">
+            <div class="flex items-start gap-3">
+                <div class="w-9 h-9 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <div>
+                    <h3 id="confirmTitle" class="font-bold text-sm text-slate-900">Confirm Action</h3>
+                    <p id="confirmMessage" class="text-xs text-slate-600 mt-1">Are you sure you want to proceed?</p>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeConfirmModal()" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 text-slate-700 hover:bg-slate-50">Cancel</button>
+                <button id="confirmActionBtn" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Export PDF Options Modal -->
+    <div id="pdfModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg overflow-hidden">
+            <div class="bg-[#1B365D] text-white px-5 py-3.5 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-file-pdf text-rose-300"></i>
+                    <h3 class="font-bold text-sm sm:text-base">Export PDF Audit Report</h3>
+                </div>
+                <button onclick="closePdfModal()" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-5 space-y-4">
+                <p class="text-xs text-slate-600">
+                    Select a report format generated directly from your live browser inventory state:
+                </p>
+
+                <!-- Option 1: Full IT Asset Audit Report -->
+                <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-3">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <h4 class="text-sm font-bold text-slate-800">Full IT Asset Audit Report (Landscape A4)</h4>
+                            <p class="text-xs text-slate-500 mt-0.5">
+                                Complete multi-page audit package with corporate banner, live KPI summary, prioritized compliance findings, full Workstations table, and Network &amp; Peripherals inventory.
+                            </p>
+                        </div>
+                        <span class="px-2 py-0.5 text-[10px] font-bold rounded bg-emerald-100 text-emerald-800 shrink-0">FULL AUDIT</span>
+                    </div>
+                    <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer pt-1">
+                        <input type="checkbox" id="pdfIncludeVault" class="rounded border-slate-300 text-[#1B365D] focus:ring-[#1B365D]">
+                        <span>Include Restricted Credentials Vault appendix (IT Admin Eyes Only)</span>
+                    </label>
+                    <button onclick="generateFullAuditPDF()" class="w-full py-2 px-4 rounded-lg text-xs font-semibold bg-[#1B365D] hover:bg-[#12243F] text-white flex items-center justify-center gap-2 transition">
+                        <i class="fa-solid fa-file-arrow-down"></i>
+                        <span>Download Full IT Asset Audit Report (PDF)</span>
+                    </button>
+                </div>
+
+                <!-- Option 2: Executive Dashboard Snapshot -->
+                <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-3">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <h4 class="text-sm font-bold text-slate-800">Executive Dashboard Snapshot (Single-Page A4)</h4>
+                            <p class="text-xs text-slate-500 mt-0.5">
+                                Concise management briefing containing live KPI cards, embedded Department/OS/Infrastructure charts, and key audit risk highlights on a single page.
+                            </p>
+                        </div>
+                        <span class="px-2 py-0.5 text-[10px] font-bold rounded bg-sky-100 text-sky-800 shrink-0">1-PAGE BRIEF</span>
+                    </div>
+                    <button onclick="generateExecutiveSnapshotPDF()" class="w-full py-2 px-4 rounded-lg text-xs font-semibold border border-[#1B365D] text-[#1B365D] hover:bg-[#1B365D] hover:text-white flex items-center justify-center gap-2 transition">
+                        <i class="fa-solid fa-chart-pie"></i>
+                        <span>Download Executive Dashboard Snapshot (PDF)</span>
+                    </button>
+                </div>
+
+                <div class="flex justify-between items-center pt-2 border-t border-slate-200">
+                    <button onclick="closePdfModal(); window.print();" class="text-xs text-slate-500 hover:text-slate-800 underline">
+                        Or use Browser Print / Save as PDF
+                    </button>
+                    <button onclick="closePdfModal()" class="px-4 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 text-slate-700 hover:bg-slate-50">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Banner -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-xs font-medium border border-slate-700 transition-all">
+        <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toastText">Saved successfully</span>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. DEFAULT 2026 AUDIT DATASET (EXACT MATCH FROM LIST PC-DEVICE UPDATE 2026)
+        // =========================================================================
+        const DEFAULT_WORKSTATIONS = [
+            { id: "SRB-PC-001", dept: "BOM", user: "Nguyen Van Truong", role: "Director", model: "Laptop Dell XPS 13 9310", hostname: "SRB-BOD-DES001", os: "Windows 11 Pro", build: "23H2", chrome: "138.0.7204.158", ip: "10.20.30.20", kse: "Yes", status: "Active", notes: "Up to date (Chrome 138)" },
+            { id: "SRB-PC-002", dept: "BOM", user: "Nguyen Duy Anh", role: "Deputy Director", model: "Dell OptiPlex 3080", hostname: "SRB-CRD-DES010", os: "Windows 10 Pro", build: "22H2", chrome: "127.0.66533", ip: "10.20.30.44", kse: "Yes", status: "Upgrade Needed", notes: "Win 10 22H2 (EOL Risk); Hostname has CRD prefix" },
+            { id: "SRB-PC-003", dept: "BOM", user: "Nguyen Binh", role: "Deputy Director", model: "Dell OptiPlex 5000", hostname: "SRB-BOD-DES002", os: "Windows 10 Pro", build: "23H2", chrome: "127.0.66533", ip: "10.20.30.49", kse: "Yes", status: "Upgrade Needed", notes: "Win 10 Pro (eligible for Win 11 upgrade)" },
+            { id: "SRB-PC-004", dept: "CSD", user: "Set Voleak", role: "Manager", model: "Dell OptiPlex 3080", hostname: "SRB-CSD-DES007", os: "Windows 11 Pro", build: "23H2", chrome: "127.0.66533", ip: "10.20.30.22", kse: "Yes", status: "Active", notes: "Chrome update recommended (127 -> 138)" },
+            { id: "SRB-PC-005", dept: "CSD", user: "Kheng Leakhena", role: "Supervisor", model: "Dell OptiPlex 3070", hostname: "SRB-CSD-DES006", os: "Windows 11 Pro", build: "23H2", chrome: "127.0.66533", ip: "10.20.30.23", kse: "Yes", status: "Active", notes: "Chrome update recommended" },
+            { id: "SRB-PC-006", dept: "CSD", user: "Mao Pisey", role: "Sub. Cashier", model: "Dell OptiPlex 3070", hostname: "SRB-CSD-DES002", os: "Windows 11 Pro", build: "23H2", chrome: "127.0.66533", ip: "10.20.30.24", kse: "Yes", status: "Active", notes: "Fixed typo 'Sub. Cashire'" },
+            { id: "SRB-PC-007", dept: "CSD", user: "Em Saen", role: "Officer", model: "Dell OptiPlex 3070", hostname: "SRB-CSD-DES005", os: "Windows 11 Pro", build: "23H2", chrome: "127.0.66533", ip: "10.20.30.25", kse: "Yes", status: "Active", notes: "Chrome update recommended" },
+            { id: "SRB-PC-008", dept: "CSD", user: "Pheng Channary", role: "Cashier", model: "Dell OptiPlex 3070", hostname: "SRB-CSD-DES001", os: "Windows 11 Pro", build: "23H2", chrome: "127.0.66533", ip: "10.20.30.26", kse: "Yes", status: "Active", notes: "Fixed typo 'Cashire'" },
+            { id: "SRB-PC-009", dept: "CSD", user: "Vai Sina", role: "Officer", model: "Dell OptiPlex 3070", hostname: "SRB-CSD-DES004", os: "Windows 11 Pro", build: "23H2", chrome: "127.0.66533", ip: "10.20.30.27", kse: "Yes", status: "Active", notes: "Chrome update recommended" },
+            { id: "SRB-PC-010", dept: "CSD", user: "Hut Sreynik", role: "Officer", model: "Dell OptiPlex 3070", hostname: "SRB-CSD-DES003", os: "Windows 11 Pro", build: "23H2", chrome: "127.0.66533", ip: "10.20.30.28", kse: "Yes", status: "Active", notes: "Chrome update recommended" },
+            { id: "SRB-PC-011", dept: "CSD", user: "Chhuk Navin", role: "IT Officer", model: "Dell OptiPlex 5000", hostname: "SRB-GAD-DES004", os: "Windows 11 Pro", build: "24H2", chrome: "138.0.7204.158", ip: "10.20.30.42", kse: "Yes", status: "Active", notes: "Duplicate hostname 'SRB-GAD-DES004' shared with Keo Nika" },
+            { id: "SRB-PC-012", dept: "CSD", user: "Chan Kimsoung", role: "Officer", model: "Dell OptiPlex 3080", hostname: "SRB-GAD-DES002", os: "Windows 11 Pro", build: "23H2", chrome: "127.0.66533", ip: "10.20.30.40", kse: "Yes", status: "Active", notes: "Hostname has GAD prefix" },
+            { id: "SRB-PC-013", dept: "CRD", user: "Ing Pogna", role: "Manager", model: "Dell OptiPlex 3080", hostname: "SRB-CAD-DES001", os: "Windows 11 Pro", build: "23H2", chrome: "127.0.66533", ip: "10.20.30.43", kse: "Yes", status: "Active", notes: "Hostname has CAD prefix" },
+            { id: "SRB-PC-014", dept: "CRD", user: "Seng Vansay", role: "Deputy Manager", model: "Dell OptiPlex 5090", hostname: "SRB-CRD-DES002", os: "Windows 11 Pro", build: "23H2", chrome: "127.0.66533", ip: "10.20.30.30", kse: "Yes", status: "Active", notes: "Chrome update recommended" },
+            { id: "SRB-PC-015", dept: "CRD", user: "Long Kimphea", role: "Deputy Manager", model: "Dell OptiPlex 5090", hostname: "SRB-CRD-DES003", os: "Windows 11 Pro", build: "23H2", chrome: "127.0.66533", ip: "10.20.30.31", kse: "Yes", status: "Active", notes: "Chrome update recommended" },
+            { id: "SRB-PC-016", dept: "CRD", user: "Cheng Englang", role: "Officer", model: "Dell OptiPlex 3080", hostname: "SRB-CRD-DES004", os: "Windows 11 Pro", build: "23H2", chrome: "127.0.66533", ip: "10.20.30.32", kse: "Yes", status: "Active", notes: "Chrome update recommended" },
+            { id: "SRB-PC-017", dept: "CRD", user: "Kloeng Sopanha", role: "Officer", model: "Dell OptiPlex 3080", hostname: "SRB-CRD-USER01", os: "Windows 11 Pro", build: "23H2", chrome: "127.0.66533", ip: "10.20.30.33", kse: "Yes", status: "Active", notes: "Non-standard hostname (uses name instead of DES###)" },
+            { id: "SRB-PC-018", dept: "CRD", user: "Sim Sovana", role: "Officer", model: "Dell OptiPlex 5000", hostname: "SRB-CRD-DES006", os: "Windows 11 Pro", build: "23H2", chrome: "127.0.66533", ip: "10.20.30.34", kse: "Yes", status: "Active", notes: "Chrome update recommended" },
+            { id: "SRB-PC-019", dept: "CRD", user: "Som Chan Panha", role: "Officer", model: "Dell OptiPlex 3080", hostname: "SRB-CRD-DES007", os: "Windows 11 Pro", build: "23H2", chrome: "127.0.66533", ip: "10.20.30.35", kse: "Yes", status: "Active", notes: "Chrome update recommended" },
+            { id: "SRB-PC-020", dept: "CRD", user: "Hoeurn Seanghai", role: "Officer", model: "Dell OptiPlex 3020", hostname: "SRB-CRD-DES008", os: "Windows 11 Pro", build: "21H2", chrome: "127.0.66533", ip: "10.20.30.36", kse: "Yes", status: "Replace / Hardware Limit", notes: "Can't update to 23H2 because of hardware (OptiPlex 3020)" },
+            { id: "SRB-PC-021", dept: "CRD", user: "Unassigned / Spare Slot", role: "Officer", model: "-", hostname: "-", os: "-", build: "-", chrome: "-", ip: "-", kse: "No", status: "Vacant / Spare", notes: "Blank row No. 21 in original sheet" },
+            { id: "SRB-PC-022", dept: "CRD", user: "Chhuon Chariya", role: "Officer", model: "Dell OptiPlex 5090", hostname: "SRB-CAD-DES003", os: "Windows 11 Pro", build: "23H2", chrome: "127.0.66533", ip: "10.20.30.45", kse: "Yes", status: "Active", notes: "Hostname has CAD prefix" },
+            { id: "SRB-PC-023", dept: "CRD", user: "Houng Sayon", role: "Supervisor", model: "Dell OptiPlex 3080", hostname: "SRB-CRD-DES009", os: "Windows 11 Pro", build: "23H2", chrome: "127.0.66533", ip: "10.20.30.37", kse: "Yes", status: "Active", notes: "Chrome update recommended" },
+            { id: "SRB-PC-024", dept: "CRD", user: "Unassigned / Spare Slot", role: "Officer", model: "-", hostname: "-", os: "-", build: "-", chrome: "-", ip: "-", kse: "No", status: "Vacant / Spare", notes: "Blank row No. 24 in original sheet" },
+            { id: "SRB-PC-025", dept: "CRD", user: "Shared Scan/File PC", role: "Shared Station", model: "Dell OptiPlex 380", hostname: "SRB-CRD-COM003", os: "Windows 7 SP1", build: "N/A", chrome: "N/A", ip: "10.20.30.47", kse: "Yes", status: "Critical Risk (Win 7)", notes: "Legacy Windows 7 SP1 & OptiPlex 380" },
+            { id: "SRB-PC-026", dept: "GAG", user: "Chhorvean Ratana", role: "Deputy Manager", model: "Dell OptiPlex 3070", hostname: "SRB-GAD-DES001", os: "Windows 11 Pro", build: "23H2", chrome: "127.0.66533", ip: "10.20.30.39", kse: "Yes", status: "Active", notes: "Chrome update recommended" },
+            { id: "SRB-PC-027", dept: "GAG", user: "Meas Panha", role: "Officer", model: "Dell OptiPlex 3080", hostname: "SRB-GAD-DES003", os: "Windows 11 Pro", build: "23H2", chrome: "127.0.66533", ip: "10.20.30.41", kse: "Yes", status: "Active", notes: "Chrome update recommended" },
+            { id: "SRB-PC-028", dept: "GAG", user: "Kung Savatey", role: "Officer", model: "Dell OptiPlex 5090", hostname: "SRB-CAD-DES004", os: "Windows 11 Pro", build: "23H2", chrome: "127.0.66533", ip: "10.20.30.46", kse: "Yes", status: "Active", notes: "Hostname has CAD prefix" },
+            { id: "SRB-PC-029", dept: "GAG", user: "Keo Nika", role: "Officer", model: "Dell OptiPlex 3040", hostname: "SRB-GAD-DES004", os: "Windows 10 Pro", build: "22H2", chrome: "127.0.66533", ip: "10.20.30.48", kse: "Yes", status: "Upgrade Needed", notes: "Win 10 22H2; Duplicate hostname 'SRB-GAD-DES004'" }
+        ];
+
+        const DEFAULT_NETWORK_DEVICES = [
+            // 9 Printers/MFPs
+            { category: "Printer / MFP", name: "Sharp MX-5050", location: "CRD", ip: "10.20.30.80", status: "Online", notes: "Department Multifunction Copier/Printer" },
+            { category: "Printer / MFP", name: "Canon MF244DW", location: "CRD", ip: "10.20.30.81", status: "Online", notes: "Laser Monochrome MFP" },
+            { category: "Printer / MFP", name: "HP LaserJet M1536 dnf MFP", location: "BOD", ip: "10.20.30.82", status: "Online", notes: "Management Floor MFP" },
+            { category: "Printer / MFP", name: "Canon MF244DW", location: "CSD", ip: "10.20.30.83", status: "Online", notes: "Customer Service Counter Printer" },
+            { category: "Printer / MFP", name: "Canon MF244DW", location: "CAD", ip: "10.20.30.85", status: "Online", notes: "Credit Admin Unit Printer" },
+            { category: "Printer / MFP", name: "HP 227ndw MFP", location: "GAG", ip: "10.20.30.86", status: "Online", notes: "General Admin Printer" },
+            { category: "Printer / MFP", name: "Canon G7070", location: "GAG", ip: "10.20.30.87", status: "Online", notes: "Color Ink Tank MFP" },
+            { category: "Printer / MFP", name: "HP LaserJet 203", location: "CSD", ip: "10.20.30.88", status: "Online", notes: "Teller / Counter Laser Printer" },
+            { category: "Printer / MFP", name: "HP LaserJet Pro MFP 4103fdw", location: "CSD", ip: "10.20.30.90", status: "Online", notes: "High-speed CSD Multifunction Printer" },
+            // 2 Money Counters
+            { category: "Money Counter", name: "Money Count Machine #1", location: "CSD", ip: "10.20.30.84", status: "Online", notes: "Teller Currency Counter Unit 1" },
+            { category: "Money Counter", name: "Money Count Machine #2", location: "CSD", ip: "10.20.30.89", status: "Online", notes: "Teller Currency Counter Unit 2" },
+            // 7 IP Phones / Telecom
+            { category: "IP Phone / Telecom", name: "IP Phone Telecom GAG", location: "GAG", ip: "10.20.30.60", status: "Online", notes: "Main Admin Telecom Line" },
+            { category: "IP Phone / Telecom", name: "IP Phone Telecom CSD", location: "CSD", ip: "10.20.30.61", status: "Online", notes: "Main Customer Service Telecom Line" },
+            { category: "IP Phone / Telecom", name: "Extension Phone 258", location: "GAG", ip: "10.20.30.115", status: "Online", notes: "Internal Ext. 258" },
+            { category: "IP Phone / Telecom", name: "Extension Phone 259", location: "Director", ip: "10.20.30.131", status: "Online", notes: "Internal Ext. 259 (BOM Director)" },
+            { category: "IP Phone / Telecom", name: "Extension Phone 260", location: "CRD", ip: "10.20.30.132", status: "Online", notes: "Internal Ext. 260 (Credit Dept)" },
+            { category: "IP Phone / Telecom", name: "Extension Phone 261", location: "D.Director", ip: "10.20.30.133", status: "Online", notes: "Internal Ext. 261 (Deputy Director)" },
+            { category: "IP Phone / Telecom", name: "Extension Phone 262", location: "CSD", ip: "10.20.30.134", status: "Online", notes: "Internal Ext. 262 (Customer Service)" },
+            // 2 File Servers
+            { category: "File Server", name: "File-Sharing-Server-Public", location: "Server Room", ip: "10.20.30.125", status: "Online", notes: "Branch Shared Public Repository" },
+            { category: "File Server", name: "File-Sharing-Server-CRD", location: "Server Room", ip: "10.20.30.126", status: "Online", notes: "Restricted Credit Department File Server" },
+            // 9 ATM Terminals
+            { category: "ATM Terminal", name: "ATM 201", location: "ATM Lobby / Offsite", ip: "10.20.30.200", status: "Online", notes: "Paired with Camera ATM 201 (10.20.30.231)" },
+            { category: "ATM Terminal", name: "ATM 202", location: "ATM Lobby / Offsite", ip: "10.20.30.201", status: "Online", notes: "Paired with Camera ATM 202 (10.20.30.232)" },
+            { category: "ATM Terminal", name: "ATM 203", location: "ATM Lobby / Offsite", ip: "10.20.30.202", status: "Online", notes: "Paired with Camera ATM 203 (10.20.30.233)" },
+            { category: "ATM Terminal", name: "ATM 204", location: "ATM Lobby / Offsite", ip: "10.20.30.203", status: "Online", notes: "Paired with Camera ATM 204 (10.20.30.234)" },
+            { category: "ATM Terminal", name: "ATM 205", location: "ATM Lobby / Offsite", ip: "10.20.30.204", status: "Online", notes: "Paired with Camera ATM 205 (10.20.30.235)" },
+            { category: "ATM Terminal", name: "ATM 206", location: "ATM Lobby / Offsite", ip: "10.20.30.205", status: "Online", notes: "Paired with Camera ATM 206 (10.20.30.236)" },
+            { category: "ATM Terminal", name: "ATM 207", location: "ATM Lobby / Offsite", ip: "10.20.30.206", status: "Online", notes: "Paired with Camera ATM 207 (10.20.30.237)" },
+            { category: "ATM Terminal", name: "ATM 208", location: "ATM Lobby / Offsite", ip: "10.20.30.207", status: "Online", notes: "Paired with Camera ATM 208 (10.20.30.238)" },
+            { category: "ATM Terminal", name: "ATM 209", location: "ATM Lobby / Offsite", ip: "10.20.30.208", status: "Online", notes: "Paired with Camera ATM 209 (10.20.30.239)" },
+            // 9 ATM Cameras
+            { category: "ATM Camera", name: "Camera ATM 201", location: "ATM 201 Enclosure", ip: "10.20.30.231", status: "Online", notes: "Surveillance feed for ATM 201 (10.20.30.200)" },
+            { category: "ATM Camera", name: "Camera ATM 202", location: "ATM 202 Enclosure", ip: "10.20.30.232", status: "Online", notes: "Surveillance feed for ATM 202 (10.20.30.201)" },
+            { category: "ATM Camera", name: "Camera ATM 203", location: "ATM 203 Enclosure", ip: "10.20.30.233", status: "Online", notes: "Surveillance feed for ATM 203 (10.20.30.202)" },
+            { category: "ATM Camera", name: "Camera ATM 204", location: "ATM 204 Enclosure", ip: "10.20.30.234", status: "Online", notes: "Surveillance feed for ATM 204 (10.20.30.203)" },
+            { category: "ATM Camera", name: "Camera ATM 205", location: "ATM 205 Enclosure", ip: "10.20.30.235", status: "Online", notes: "Surveillance feed for ATM 205 (10.20.30.204)" },
+            { category: "ATM Camera", name: "Camera ATM 206", location: "ATM 206 Enclosure", ip: "10.20.30.236", status: "Online", notes: "Surveillance feed for ATM 206 (10.20.30.205)" },
+            { category: "ATM Camera", name: "Camera ATM 207", location: "ATM 207 Enclosure", ip: "10.20.30.237", status: "Online", notes: "Surveillance feed for ATM 207 (10.20.30.206)" },
+            { category: "ATM Camera", name: "Camera ATM 208", location: "ATM 208 Enclosure", ip: "10.20.30.238", status: "Online", notes: "Surveillance feed for ATM 208 (10.20.30.207)" },
+            { category: "ATM Camera", name: "Camera ATM 209", location: "ATM 209 Enclosure", ip: "10.20.30.239", status: "Online", notes: "Surveillance feed for ATM 209 (10.20.30.208)" },
+            // 2 CCTV Recorders
+            { category: "CCTV Recorder", name: "DVR Recorder", location: "Server Room", ip: "10.20.30.226", status: "Online", notes: "Analog/Hybrid Branch CCTV Recorder" },
+            { category: "CCTV Recorder", name: "NVR Record", location: "Server Room", ip: "10.20.30.227", status: "Online", notes: "Network Video Recorder (IP Cameras)" }
+        ];
+
+        const DEFAULT_VAULT = [];
+
+        // =========================================================================
+        // 2. APPLICATION STATE & LOCALSTORAGE PERSISTENCE
+        // =========================================================================
+        const STORAGE_KEY = 'bidc_srb_it_assets_2026_v1';
+
+        let appState = {
+            workstations: [],
+            networkDevices: [],
+            vault: [],
+            auditConfig: {
+                autoAuditOnEdit: true,
+                targetChromeMajor: 138,
+                targetWin11Build: '23H2'
+            },
+            auditHistory: [],
+            lastModified: new Date().toISOString()
+        };
+
+        let lastAuditReport = {
+            timestamp: new Date().toISOString(),
+            healthScore: 100,
+            findings: [],
+            rules: [],
+            resolvedCount: 0
+        };
+
+        let revealedIndices = new Set();
+        let allVaultRevealed = false;
+        let charts = { dept: null, os: null, net: null };
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed.workstations) && Array.isArray(parsed.networkDevices)) {
+                        appState = {
+                            workstations: parsed.workstations,
+                            networkDevices: parsed.networkDevices,
+                            vault: Array.isArray(parsed.vault) ? parsed.vault : JSON.parse(JSON.stringify(DEFAULT_VAULT)),
+                            auditConfig: Object.assign({
+                                autoAuditOnEdit: true,
+                                targetChromeMajor: 138,
+                                targetWin11Build: '23H2'
+                            }, parsed.auditConfig || {}),
+                            auditHistory: Array.isArray(parsed.auditHistory) ? parsed.auditHistory : [],
+                            lastModified: parsed.lastModified || new Date().toISOString()
+                        };
+                        syncAuditConfigUI();
+                        return;
+                    }
+                }
+            } catch (err) {
+                console.error("Failed to read localStorage, initializing default dataset:", err);
+            }
+            resetToDefaultState(false);
+        }
+
+        function syncAuditConfigUI() {
+            const toggle = document.getElementById('autoAuditToggle');
+            const chromeInput = document.getElementById('baselineChromeMajor');
+            const buildSelect = document.getElementById('baselineWin11Build');
+            if (toggle) toggle.checked = appState.auditConfig.autoAuditOnEdit !== false;
+            if (chromeInput) chromeInput.value = appState.auditConfig.targetChromeMajor || 138;
+            if (buildSelect) buildSelect.value = appState.auditConfig.targetWin11Build || '23H2';
+        }
+
+        function saveState() {
+            try {
+                appState.lastModified = new Date().toISOString();
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                updateFooterTimestamp();
+            } catch (err) {
+                showToast("Warning: Unable to save to browser storage.", true);
+            }
+        }
+
+        function logAuditEvent(action, detail) {
+            appState.auditHistory = appState.auditHistory || [];
+            appState.auditHistory.unshift({
+                time: new Date().toLocaleString(),
+                action,
+                detail
+            });
+            if (appState.auditHistory.length > 40) {
+                appState.auditHistory.length = 40;
+            }
+        }
+
+        function resetToDefaultState(notify = true) {
+            const prevHistory = appState.auditHistory || [];
+            appState = {
+                workstations: JSON.parse(JSON.stringify(DEFAULT_WORKSTATIONS)),
+                networkDevices: JSON.parse(JSON.stringify(DEFAULT_NETWORK_DEVICES)),
+                vault: JSON.parse(JSON.stringify(DEFAULT_VAULT)),
+                auditConfig: {
+                    autoAuditOnEdit: true,
+                    targetChromeMajor: 138,
+                    targetWin11Build: '23H2'
+                },
+                auditHistory: prevHistory,
+                lastModified: new Date().toISOString()
+            };
+            if (notify) {
+                logAuditEvent("Dataset Reset", "Restored original 2026 baseline inventory (29 PCs, 40 network devices).");
+            }
+            syncAuditConfigUI();
+            saveState();
+            runAutoAudit();
+            refreshAllViews();
+            if (notify) showToast("Restored original 2026 audit dataset & re-ran auto audit.");
+        }
+
+        function updateFooterTimestamp() {
+            const dt = new Date(appState.lastModified);
+            document.getElementById('lastUpdatedLabel').textContent =
+                `Source: LIST PC-DEVICE UPDATE 2026.xlsx | Last Saved: ${dt.toLocaleString()}`;
+        }
+
+        // =========================================================================
+        // 3. LIVE AUTO-AUDIT ENGINE (7 RULES) & KPI CALCULATIONS
+        // =========================================================================
+        function parseMajorVersion(verStr) {
+            if (!verStr || verStr === '-' || verStr === 'N/A') return null;
+            const match = String(verStr).trim().match(/^(\d+)/);
+            return match ? parseInt(match[1], 10) : null;
+        }
+
+        function isValidBranchIp(ipStr) {
+            if (!ipStr || ipStr === '-') return false;
+            const parts = String(ipStr).trim().split('.');
+            if (parts.length !== 4) return false;
+            return parts.every(p => /^\d+$/.test(p) && Number(p) >= 0 && Number(p) <= 255);
+        }
+
+        function compareWin11Build(buildStr, targetBuild) {
+            const order = { '21H2': 1, '22H2': 2, '23H2': 3, '24H2': 4, '25H2': 5 };
+            const cur = order[String(buildStr || '').toUpperCase()] || 0;
+            const tgt = order[String(targetBuild || '23H2').toUpperCase()] || 3;
+            return cur >= tgt;
+        }
+
+        function runAutoAudit() {
+            const cfg = appState.auditConfig || { targetChromeMajor: 138, targetWin11Build: '23H2' };
+            const targetChrome = Number(cfg.targetChromeMajor) || 138;
+            const targetBuild = cfg.targetWin11Build || '23H2';
+
+            const ws = appState.workstations;
+            const net = appState.networkDevices;
+            const findings = [];
+
+            // Rule 1: Critical Legacy OS (Windows 7 / Unsupported EOL)
+            const r1Items = [];
+            ws.forEach((w, idx) => {
+                if (w.status === 'Vacant / Spare') return;
+                const osLow = (w.os || '').toLowerCase();
+                if (osLow.includes('windows 7') || osLow.includes('windows 8') || osLow.includes('xp') || w.status === 'Critical Risk (Win 7)') {
+                    r1Items.push({
+                        ruleId: 'R1_LEGACY_OS',
+                        severity: 'CRITICAL',
+                        category: 'Critical Legacy OS (Windows 7 / EOL)',
+                        assetType: 'workstation',
+                        index: idx,
+                        assetId: w.id,
+                        title: `${w.id} (${w.user}) — ${w.os || 'Legacy OS'}`,
+                        detail: `Hardware: ${w.model} | Hostname: ${w.hostname} | IP: ${w.ip}. Unsupported OS poses severe security & core-banking compliance risk.`,
+                        quickFixType: null
+                    });
+                }
+            });
+
+            // Rule 2: Duplicate Hostname / AD Collision (Case-Insensitive across assigned workstations)
+            const hostMap = {};
+            ws.forEach((w, idx) => {
+                if (w.status === 'Vacant / Spare') return;
+                const h = (w.hostname || '').trim().toUpperCase();
+                if (h && h !== '-') {
+                    hostMap[h] = hostMap[h] || [];
+                    hostMap[h].push({ w, idx });
+                }
+            });
+            const r2Items = [];
+            Object.entries(hostMap).forEach(([host, list]) => {
+                if (list.length > 1) {
+                    const peers = list.map(x => `${x.w.id} (${x.w.user})`).join(' & ');
+                    list.forEach(({ w, idx }) => {
+                        r2Items.push({
+                            ruleId: 'R2_DUP_HOSTNAME',
+                            severity: 'HIGH',
+                            category: 'Duplicate Hostname / AD Collision',
+                            assetType: 'workstation',
+                            index: idx,
+                            assetId: w.id,
+                            title: `${w.id} (${w.user}) — Collision on "${w.hostname}"`,
+                            detail: `Shared Active Directory computer name across ${peers}. Causes Kerberos/domain trust and GPO conflicts.`,
+                            quickFixType: 'AUTO_RENAME_HOST'
+                        });
+                    });
+                }
+            });
+
+            // Rule 3: Duplicate IP Address Conflict or Invalid Format across Workstations + Network
+            const ipMap = {};
+            const r3Items = [];
+            ws.forEach((w, idx) => {
+                if (w.status === 'Vacant / Spare') return;
+                const ip = (w.ip || '').trim();
+                if (!ip || ip === '-') return; // Caught by Rule 7
+                if (!isValidBranchIp(ip)) {
+                    r3Items.push({
+                        ruleId: 'R3_IP_CONFLICT',
+                        severity: 'HIGH',
+                        category: 'Duplicate / Invalid IP Address',
+                        assetType: 'workstation',
+                        index: idx,
+                        assetId: w.id,
+                        title: `${w.id} (${w.user}) — Invalid IP "${ip}"`,
+                        detail: `Malformed IPv4 address assigned to ${w.hostname}. Expected valid host in 10.20.30.0/24.`,
+                        quickFixType: null
+                    });
+                } else {
+                    ipMap[ip] = ipMap[ip] || [];
+                    ipMap[ip].push({ type: 'workstation', index: idx, id: w.id, label: `${w.id} (${w.user})` });
+                }
+            });
+            net.forEach((d, idx) => {
+                const ip = (d.ip || '').trim();
+                if (!isValidBranchIp(ip)) {
+                    r3Items.push({
+                        ruleId: 'R3_IP_CONFLICT',
+                        severity: 'HIGH',
+                        category: 'Duplicate / Invalid IP Address',
+                        assetType: 'network',
+                        index: idx,
+                        assetId: d.name,
+                        title: `${d.name} (${d.category}) — Invalid IP "${ip}"`,
+                        detail: `Malformed IPv4 address in ${d.location}.`,
+                        quickFixType: null
+                    });
+                } else {
+                    ipMap[ip] = ipMap[ip] || [];
+                    ipMap[ip].push({ type: 'network', index: idx, id: d.name, label: `${d.name} (${d.category})` });
+                }
+            });
+            Object.entries(ipMap).forEach(([ip, list]) => {
+                if (list.length > 1) {
+                    const peers = list.map(x => x.label).join(' & ');
+                    list.forEach(entry => {
+                        r3Items.push({
+                            ruleId: 'R3_IP_CONFLICT',
+                            severity: 'HIGH',
+                            category: 'Duplicate / Invalid IP Address',
+                            assetType: entry.type,
+                            index: entry.index,
+                            assetId: entry.id,
+                            title: `IP Conflict on ${ip} — ${entry.label}`,
+                            detail: `Address ${ip} is simultaneously assigned to ${peers}.`,
+                            quickFixType: null
+                        });
+                    });
+                }
+            });
+
+            // Rule 4: Windows 10 / Outdated Win 11 Build (< targetBuild)
+            const r4Items = [];
+            ws.forEach((w, idx) => {
+                if (w.status === 'Vacant / Spare') return;
+                const osLow = (w.os || '').toLowerCase();
+                if (osLow.includes('windows 7')) return; // Covered in Rule 1
+                const isWin10 = osLow.includes('windows 10');
+                const isOldWin11 = osLow.includes('windows 11') && !compareWin11Build(w.build, targetBuild);
+                if (isWin10 || isOldWin11 || w.status === 'Upgrade Needed' || w.status === 'Replace / Hardware Limit') {
+                    const isHwLimited = /3020|3040|380/i.test(w.model || '') || w.status === 'Replace / Hardware Limit';
+                    r4Items.push({
+                        ruleId: 'R4_OS_BUILD',
+                        severity: 'MEDIUM',
+                        category: 'Windows 10 / Outdated Win 11 Build',
+                        assetType: 'workstation',
+                        index: idx,
+                        assetId: w.id,
+                        title: `${w.id} (${w.user}) — ${w.os} (${w.build})`,
+                        detail: isHwLimited
+                            ? `Hardware Limit (${w.model}): Hardware replacement required to support Windows 11 ${targetBuild}.`
+                            : `Upgrade-Ready (${w.model}): Eligible for in-place upgrade to Windows 11 Pro ${targetBuild}.`,
+                        quickFixType: isHwLimited ? null : 'UPGRADE_WIN11'
+                    });
+                }
+            });
+
+            // Rule 5: Outdated Browser (Chrome < targetChrome)
+            const r5Items = [];
+            ws.forEach((w, idx) => {
+                if (w.status === 'Vacant / Spare') return;
+                const major = parseMajorVersion(w.chrome);
+                if (major !== null && major < targetChrome) {
+                    r5Items.push({
+                        ruleId: 'R5_CHROME_OUTDATED',
+                        severity: 'MEDIUM',
+                        category: `Outdated Chrome (< v${targetChrome})`,
+                        assetType: 'workstation',
+                        index: idx,
+                        assetId: w.id,
+                        title: `${w.id} (${w.user}) — Chrome v${w.chrome}`,
+                        detail: `Below branch baseline Chrome v${targetChrome}. Patch recommended for core web banking security.`,
+                        quickFixType: 'UPDATE_CHROME'
+                    });
+                }
+            });
+
+            // Rule 6: Department Prefix & Naming Standard Mismatch
+            const r6Items = [];
+            ws.forEach((w, idx) => {
+                if (w.status === 'Vacant / Spare') return;
+                const host = (w.hostname || '').trim().toUpperCase();
+                if (!host || host === '-') return;
+                const expectedPrefix = `SRB-${w.dept === 'BOM' ? 'BOD' : w.dept}-`;
+                const validPattern = /^SRB-(BOD|CSD|CRD|GAD|CAD)-(DES|COM|LAP)\d{3}$/;
+                if (!host.startsWith(expectedPrefix) || !validPattern.test(host)) {
+                    r6Items.push({
+                        ruleId: 'R6_NAMING_STD',
+                        severity: 'LOW',
+                        category: 'Dept Prefix & AD Naming Standard',
+                        assetType: 'workstation',
+                        index: idx,
+                        assetId: w.id,
+                        title: `${w.id} (${w.dept}) — Hostname "${w.hostname}"`,
+                        detail: !host.startsWith(expectedPrefix)
+                            ? `Department is ${w.dept} (expects prefix "${expectedPrefix}"), but AD hostname uses "${host}".`
+                            : `Hostname "${host}" does not match standard pattern SRB-<DEPT>-DES###.`,
+                        quickFixType: null
+                    });
+                }
+            });
+
+            // Rule 7: Missing KSE License or Unassigned Active IP/Hostname
+            const r7Items = [];
+            ws.forEach((w, idx) => {
+                if (w.status === 'Vacant / Spare') return;
+                const missingKse = (w.kse || '').toLowerCase() !== 'yes';
+                const missingIp = !w.ip || w.ip === '-';
+                const missingHost = !w.hostname || w.hostname === '-';
+                if (missingKse || missingIp || missingHost) {
+                    const missingParts = [];
+                    if (missingKse) missingParts.push(`KSE=${w.kse || 'No'}`);
+                    if (missingIp) missingParts.push('Missing IP');
+                    if (missingHost) missingParts.push('Missing Hostname');
+                    r7Items.push({
+                        ruleId: 'R7_KSE_OR_INCOMPLETE',
+                        severity: 'HIGH',
+                        category: 'Missing KSE or Incomplete Active Record',
+                        assetType: 'workstation',
+                        index: idx,
+                        assetId: w.id,
+                        title: `${w.id} (${w.user}) — ${missingParts.join(', ')}`,
+                        detail: `Active workstation requires KSE security client, valid IP, and AD hostname.`,
+                        quickFixType: missingKse && !missingIp && !missingHost ? 'ENABLE_KSE' : null
+                    });
+                }
+            });
+
+            const rules = [
+                { id: 'R1_LEGACY_OS', name: '1. Legacy OS (Win 7 / EOL)', severity: 'CRITICAL', items: r1Items, weight: 25 },
+                { id: 'R2_DUP_HOSTNAME', name: '2. AD Hostname Uniqueness', severity: 'HIGH', items: r2Items, weight: 15 },
+                { id: 'R3_IP_CONFLICT', name: '3. Subnet IP Uniqueness', severity: 'HIGH', items: r3Items, weight: 15 },
+                { id: 'R4_OS_BUILD', name: `4. Windows 11 (${targetBuild}+)`, severity: 'MEDIUM', items: r4Items, weight: 15 },
+                { id: 'R5_CHROME_OUTDATED', name: `5. Chrome Baseline (v${targetChrome}+)`, severity: 'MEDIUM', items: r5Items, weight: 10 },
+                { id: 'R6_NAMING_STD', name: '6. AD Naming & Dept Prefix', severity: 'LOW', items: r6Items, weight: 10 },
+                { id: 'R7_KSE_OR_INCOMPLETE', name: '7. KSE & Complete Metadata', severity: 'HIGH', items: r7Items, weight: 10 }
+            ];
+
+            const allFindings = [...r1Items, ...r2Items, ...r3Items, ...r4Items, ...r5Items, ...r6Items, ...r7Items];
+            const passedRulesCount = rules.filter(r => r.items.length === 0).length;
+
+            // Calculate proportional Compliance Health Score (0-100%)
+            const activeWorkstationCount = Math.max(1, ws.filter(w => w.status !== 'Vacant / Spare').length);
+            let penalty = 0;
+            rules.forEach(r => {
+                if (r.items.length > 0) {
+                    const ratio = Math.min(1, r.items.length / activeWorkstationCount);
+                    penalty += r.weight * (0.4 + 0.6 * ratio);
+                }
+            });
+            const healthScore = Math.max(0, Math.min(100, Math.round(100 - penalty)));
+
+            lastAuditReport = {
+                timestamp: new Date().toISOString(),
+                healthScore,
+                findings: allFindings,
+                rules,
+                passedRulesCount
+            };
+
+            return lastAuditReport;
+        }
+
+        function computeMetrics() {
+            const audit = runAutoAudit();
+            const ws = appState.workstations;
+            const cfg = appState.auditConfig || { targetChromeMajor: 138 };
+            const targetChrome = Number(cfg.targetChromeMajor) || 138;
+
+            const assigned = ws.filter(w => w.status !== 'Vacant / Spare');
+            const vacant = ws.filter(w => w.status === 'Vacant / Spare');
+            const win11 = assigned.filter(w => (w.os || '').toLowerCase().includes('windows 11'));
+            const win10 = assigned.filter(w => (w.os || '').toLowerCase().includes('windows 10'));
+            const win7 = assigned.filter(w => (w.os || '').toLowerCase().includes('windows 7'));
+            const hwLimit = assigned.filter(w => w.status === 'Replace / Hardware Limit');
+            const osRiskCount = win10.length + win7.length + hwLimit.length;
+            const outdatedChrome = assigned.filter(w => {
+                const maj = parseMajorVersion(w.chrome);
+                return maj !== null && maj < targetChrome;
+            });
+            const kseActive = ws.filter(w => (w.kse || '').toLowerCase() === 'yes').length;
+            const win11Pct = assigned.length > 0 ? Math.round((win11.length / assigned.length) * 100) : 0;
+
+            return {
+                totalSlots: ws.length,
+                assignedCount: assigned.length,
+                vacantCount: vacant.length,
+                netCount: appState.networkDevices.length,
+                win11Count: win11.length,
+                win11Pct,
+                osRiskCount,
+                win10Count: win10.length,
+                win7Count: win7.length,
+                hwLimitCount: hwLimit.length,
+                outdatedChromeCount: outdatedChrome.length,
+                targetChrome,
+                kseActive,
+                healthScore: audit.healthScore,
+                openAuditCount: audit.findings.length
+            };
+        }
+
+        function renderKPIs() {
+            const m = computeMetrics();
+            document.getElementById('badge-ws-count').textContent = m.totalSlots;
+            document.getElementById('badge-net-count').textContent = m.netCount;
+
+            const auditBadge = document.getElementById('badge-audit-count');
+            if (auditBadge) {
+                auditBadge.textContent = m.openAuditCount;
+                auditBadge.className = m.openAuditCount === 0
+                    ? "px-2 py-0.5 text-xs rounded-full bg-emerald-100 text-emerald-800 font-bold"
+                    : "px-2 py-0.5 text-xs rounded-full bg-amber-100 text-amber-800 font-bold";
+            }
+
+            const kpis = [
+                {
+                    label: "Assigned Workstations",
+                    value: `${m.assignedCount}`,
+                    sub: `${m.vacantCount} Vacant / Spare Slots`,
+                    icon: "fa-desktop",
+                    color: "text-[#1B365D]",
+                    bg: "bg-slate-100"
+                },
+                {
+                    label: "Network & Peripherals",
+                    value: `${m.netCount}`,
+                    sub: "Printers, ATMs, CCTV, Phones",
+                    icon: "fa-network-wired",
+                    color: "text-sky-700",
+                    bg: "bg-sky-50"
+                },
+                {
+                    label: "Windows 11 Compliance",
+                    value: `${m.win11Pct}%`,
+                    sub: `${m.win11Count} of ${m.assignedCount} Assigned PCs`,
+                    icon: "fa-shield-check",
+                    color: "text-emerald-700",
+                    bg: "bg-emerald-50"
+                },
+                {
+                    label: "OS Upgrade / EOL Risk",
+                    value: `${m.osRiskCount}`,
+                    sub: `${m.win10Count} Win10 • ${m.hwLimitCount} HW Limit • ${m.win7Count} Win7`,
+                    icon: "fa-triangle-exclamation",
+                    color: m.win7Count > 0 ? "text-rose-700" : "text-amber-700",
+                    bg: m.win7Count > 0 ? "bg-rose-50" : "bg-amber-50"
+                },
+                {
+                    label: `Outdated Chrome (<v${m.targetChrome})`,
+                    value: `${m.outdatedChromeCount}`,
+                    sub: `Pending update to v${m.targetChrome}+`,
+                    icon: "fa-brands fa-chrome",
+                    color: "text-amber-700",
+                    bg: "bg-amber-50"
+                },
+                {
+                    label: "Auto-Audit Health",
+                    value: `${m.healthScore}%`,
+                    sub: `${m.openAuditCount} Open Finding${m.openAuditCount === 1 ? '' : 's'}`,
+                    icon: "fa-clipboard-check",
+                    color: m.healthScore >= 85 ? "text-emerald-700" : (m.healthScore >= 65 ? "text-amber-700" : "text-rose-700"),
+                    bg: m.healthScore >= 85 ? "bg-emerald-50" : (m.healthScore >= 65 ? "bg-amber-50" : "bg-rose-50")
+                }
+            ];
+
+            document.getElementById('kpiContainer').innerHTML = kpis.map(k => `
+                <div class="bg-white rounded-xl border border-slate-200 shadow-xs p-3.5 flex flex-col justify-between">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">${k.label}</span>
+                        <span class="w-7 h-7 rounded-lg ${k.bg} ${k.color} flex items-center justify-center text-xs shrink-0">
+                            <i class="fa-solid ${k.icon}"></i>
+                        </span>
+                    </div>
+                    <div class="mt-2">
+                        <div class="text-2xl font-bold text-slate-900">${k.value}</div>
+                        <div class="text-[11px] text-slate-500 mt-0.5 truncate" title="${k.sub}">${k.sub}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderAuditAlerts() {
+            const audit = runAutoAudit();
+            const healthPill = document.getElementById('overviewHealthPill');
+            if (healthPill) {
+                healthPill.textContent = `Health: ${audit.healthScore}% (${audit.passedRulesCount}/7 Rules Passed)`;
+                healthPill.className = audit.healthScore >= 85
+                    ? "px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800"
+                    : "px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800";
+            }
+
+            const r1 = audit.rules.find(r => r.id === 'R1_LEGACY_OS');
+            const r2 = audit.rules.find(r => r.id === 'R2_DUP_HOSTNAME');
+            const r3 = audit.rules.find(r => r.id === 'R3_IP_CONFLICT');
+            const r4 = audit.rules.find(r => r.id === 'R4_OS_BUILD');
+            const r5 = audit.rules.find(r => r.id === 'R5_CHROME_OUTDATED');
+            const r6 = audit.rules.find(r => r.id === 'R6_NAMING_STD');
+            const r7 = audit.rules.find(r => r.id === 'R7_KSE_OR_INCOMPLETE');
+
+            const cards = [
+                {
+                    severity: r1.items.length > 0 ? "CRITICAL" : "PASSED",
+                    badgeClass: r1.items.length > 0 ? "bg-rose-100 text-rose-800 border-rose-200" : "bg-emerald-100 text-emerald-800 border-emerald-200",
+                    borderClass: r1.items.length > 0 ? "border-l-4 border-l-rose-600" : "border-l-4 border-l-emerald-500",
+                    title: `Legacy Windows 7 / EOL Endpoints (${r1.items.length})`,
+                    desc: r1.items.length > 0
+                        ? `${r1.items.map(i => i.assetId).join(', ')} flagged for unsupported Windows 7 SP1 / legacy OS. Immediate replacement or network isolation required.`
+                        : "All active workstations are running supported modern Windows operating systems.",
+                    filterAction: () => { switchTab('audit'); document.getElementById('auditSeverityFilter').value = 'CRITICAL'; renderAutoAuditCenter(); }
+                },
+                {
+                    severity: (r2.items.length + r3.items.length) > 0 ? "HIGH RISK" : "PASSED",
+                    badgeClass: (r2.items.length + r3.items.length) > 0 ? "bg-amber-100 text-amber-800 border-amber-200" : "bg-emerald-100 text-emerald-800 border-emerald-200",
+                    borderClass: (r2.items.length + r3.items.length) > 0 ? "border-l-4 border-l-amber-500" : "border-l-4 border-l-emerald-500",
+                    title: `AD Hostname & IP Uniqueness (${r2.items.length + r3.items.length} Conflicts)`,
+                    desc: (r2.items.length + r3.items.length) > 0
+                        ? `${r2.items.length} duplicate AD hostname record(s) and ${r3.items.length} IP subnet conflict/validation item(s) detected across 10.20.30.0/24.`
+                        : "Zero Active Directory hostname collisions and zero IPv4 conflicts across 10.20.30.0/24.",
+                    filterAction: () => { switchTab('audit'); document.getElementById('auditSeverityFilter').value = 'HIGH'; renderAutoAuditCenter(); }
+                },
+                {
+                    severity: r4.items.length > 0 ? "LIFECYCLE" : "PASSED",
+                    badgeClass: r4.items.length > 0 ? "bg-amber-100 text-amber-800 border-amber-200" : "bg-emerald-100 text-emerald-800 border-emerald-200",
+                    borderClass: r4.items.length > 0 ? "border-l-4 border-l-amber-500" : "border-l-4 border-l-emerald-500",
+                    title: `Windows 10 EOL & Outdated Builds (${r4.items.length} PCs)`,
+                    desc: r4.items.length > 0
+                        ? `${r4.items.map(i => i.assetId).join(', ')} require OS upgrade or hardware replacement to meet Windows 11 ${appState.auditConfig.targetWin11Build}+ baseline.`
+                        : `100% of modern workstations meet Windows 11 ${appState.auditConfig.targetWin11Build}+ baseline.`,
+                    filterAction: () => { switchTab('audit'); document.getElementById('auditSeverityFilter').value = 'MEDIUM'; renderAutoAuditCenter(); }
+                },
+                {
+                    severity: (r5.items.length + r6.items.length + r7.items.length) > 0 ? "PATCH & HYGIENE" : "PASSED",
+                    badgeClass: (r5.items.length + r6.items.length + r7.items.length) > 0 ? "bg-sky-100 text-sky-800 border-sky-200" : "bg-emerald-100 text-emerald-800 border-emerald-200",
+                    borderClass: (r5.items.length + r6.items.length + r7.items.length) > 0 ? "border-l-4 border-l-sky-600" : "border-l-4 border-l-emerald-500",
+                    title: `Chrome (<v${appState.auditConfig.targetChromeMajor}): ${r5.items.length} | Naming/KSE: ${r6.items.length + r7.items.length}`,
+                    desc: (r5.items.length + r6.items.length + r7.items.length) > 0
+                        ? `${r5.items.length} PC(s) pending Chrome v${appState.auditConfig.targetChromeMajor}+ update, ${r6.items.length} AD prefix/naming mismatch(es), and ${r7.items.length} KSE/metadata item(s).`
+                        : "All active workstations have updated Chrome, standardized AD naming, and active KSE clients.",
+                    filterAction: () => { switchTab('audit'); document.getElementById('auditSeverityFilter').value = 'ALL'; renderAutoAuditCenter(); }
+                }
+            ];
+
+            document.getElementById('auditAlertsGrid').innerHTML = cards.map((a, idx) => `
+                <div class="p-4 rounded-xl bg-slate-50/70 border border-slate-200 ${a.borderClass} flex flex-col justify-between gap-3">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <span class="px-2 py-0.5 text-[10px] font-bold rounded border ${a.badgeClass}">${a.severity}</span>
+                            <button onclick="triggerAlertAction(${idx})" class="text-xs font-semibold text-[#1B365D] hover:underline">Inspect in Audit Center &rarr;</button>
+                        </div>
+                        <h3 class="text-sm font-bold text-slate-800">${a.title}</h3>
+                        <p class="text-xs text-slate-600 mt-1 leading-relaxed">${a.desc}</p>
+                    </div>
+                </div>
+            `).join('');
+            window._alertHandlers = cards.map(a => a.filterAction);
+        }
+
+        function triggerAlertAction(idx) {
+            if (window._alertHandlers && window._alertHandlers[idx]) {
+                window._alertHandlers[idx]();
+            }
+        }
+
+        // =========================================================================
+        // 3B. AUTO AUDIT CENTER UI, QUICK-FIXES & CHANGE LOG
+        // =========================================================================
+        function renderAutoAuditCenter() {
+            const audit = runAutoAudit();
+            const sevFilter = (document.getElementById('auditSeverityFilter')?.value) || 'ALL';
+
+            document.getElementById('auditLastRunBadge').textContent =
+                `Checked: ${new Date(audit.timestamp).toLocaleTimeString()}`;
+            document.getElementById('auditHealthScoreValue').textContent = `${audit.healthScore}%`;
+
+            const bar = document.getElementById('auditHealthBar');
+            const statusLabel = document.getElementById('auditHealthStatusLabel');
+            bar.style.width = `${audit.healthScore}%`;
+            if (audit.healthScore >= 85) {
+                bar.className = "bg-emerald-600 h-3 rounded-full transition-all duration-500";
+                statusLabel.textContent = "Healthy / Compliant";
+                statusLabel.className = "text-xs font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 mb-1";
+            } else if (audit.healthScore >= 65) {
+                bar.className = "bg-amber-500 h-3 rounded-full transition-all duration-500";
+                statusLabel.textContent = "Action Required";
+                statusLabel.className = "text-xs font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800 mb-1";
+            } else {
+                bar.className = "bg-rose-600 h-3 rounded-full transition-all duration-500";
+                statusLabel.textContent = "Critical Attention";
+                statusLabel.className = "text-xs font-semibold px-2 py-0.5 rounded bg-rose-100 text-rose-800 mb-1";
+            }
+
+            document.getElementById('auditRulePassSummary').textContent =
+                `${audit.passedRulesCount} of ${audit.rules.length} rule categories fully passed`;
+            document.getElementById('auditTotalOpenIssues').textContent =
+                `${audit.findings.length} open item${audit.findings.length === 1 ? '' : 's'}`;
+
+            // Rule category pills
+            document.getElementById('auditRuleSummaryPills').innerHTML = audit.rules.map(r => {
+                const ok = r.items.length === 0;
+                return `
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${ok ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200'}">
+                        <i class="fa-solid ${ok ? 'fa-circle-check text-emerald-600' : 'fa-circle-exclamation text-amber-600'}"></i>
+                        <span>${r.name}: ${ok ? 'PASS' : r.items.length}</span>
+                    </span>
+                `;
+            }).join('');
+
+            // Filtered findings list
+            const visibleFindings = audit.findings.filter(f => sevFilter === 'ALL' || f.severity === sevFilter);
+            const listEl = document.getElementById('auditFindingsList');
+            if (visibleFindings.length === 0) {
+                listEl.innerHTML = `
+                    <div class="py-10 text-center">
+                        <i class="fa-solid fa-shield-check text-3xl text-emerald-500 mb-2"></i>
+                        <p class="text-sm font-bold text-slate-800">Zero Open Findings for This Filter</p>
+                        <p class="text-xs text-slate-500 mt-0.5">All inspected assets satisfy the active audit criteria.</p>
+                    </div>
+                `;
+            } else {
+                listEl.innerHTML = visibleFindings.map(f => {
+                    const sevBadge = f.severity === 'CRITICAL'
+                        ? 'bg-rose-100 text-rose-800 border-rose-200'
+                        : f.severity === 'HIGH'
+                        ? 'bg-amber-100 text-amber-800 border-amber-200'
+                        : f.severity === 'MEDIUM'
+                        ? 'bg-orange-100 text-orange-800 border-orange-200'
+                        : 'bg-sky-100 text-sky-800 border-sky-200';
+
+                    let quickFixBtn = '';
+                    if (f.quickFixType === 'UPDATE_CHROME') {
+                        const targetVer = `${appState.auditConfig.targetChromeMajor}.0.7204.158`;
+                        quickFixBtn = `<button onclick="applyQuickFix('UPDATE_CHROME', ${f.index})" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">Mark Chrome v${appState.auditConfig.targetChromeMajor}</button>`;
+                    } else if (f.quickFixType === 'UPGRADE_WIN11') {
+                        quickFixBtn = `<button onclick="applyQuickFix('UPGRADE_WIN11', ${f.index})" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">Mark Win 11 ${appState.auditConfig.targetWin11Build}</button>`;
+                    } else if (f.quickFixType === 'AUTO_RENAME_HOST') {
+                        quickFixBtn = `<button onclick="applyQuickFix('AUTO_RENAME_HOST', ${f.index})" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-600 hover:bg-amber-700 text-white transition">Auto-Assign Unique Hostname</button>`;
+                    } else if (f.quickFixType === 'ENABLE_KSE') {
+                        quickFixBtn = `<button onclick="applyQuickFix('ENABLE_KSE', ${f.index})" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">Set KSE = Yes</button>`;
+                    }
+
+                    const editBtn = f.assetType === 'workstation'
+                        ? `<button onclick="openWsModal(${f.index})" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition">Fix / Edit Asset</button>`
+                        : `<button onclick="openNetModal(${f.index})" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition">Fix / Edit Device</button>`;
+
+                    return `
+                        <div class="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="space-y-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="px-2 py-0.5 text-[10px] font-bold rounded border ${sevBadge}">${f.severity}</span>
+                                    <span class="text-[11px] font-semibold text-slate-500">${f.category}</span>
+                                </div>
+                                <div class="text-xs sm:text-sm font-bold text-slate-800">${f.title}</div>
+                                <p class="text-xs text-slate-600">${f.detail}</p>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                ${quickFixBtn}
+                                ${editBtn}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Passed / Resolved Rules Panel
+            const passedRules = audit.rules.filter(r => r.items.length === 0);
+            const passedEl = document.getElementById('auditPassedList');
+            if (passedRules.length === 0) {
+                passedEl.innerHTML = `<p class="text-xs text-slate-500">No rule category has 0 findings yet. Resolve findings on the left to see them move here.</p>`;
+            } else {
+                passedEl.innerHTML = passedRules.map(r => `
+                    <div class="p-2.5 rounded-lg bg-emerald-50/70 border border-emerald-200 flex items-center justify-between gap-2">
+                        <div>
+                            <div class="text-xs font-bold text-emerald-900">${r.name}</div>
+                            <div class="text-[11px] text-emerald-700">100% Compliant • Verified ${new Date(audit.timestamp).toLocaleTimeString()}</div>
+                        </div>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-600 text-white">PASSED</span>
+                    </div>
+                `).join('');
+            }
+
+            // Persistent Audit Change History Log
+            const histEl = document.getElementById('auditHistoryLog');
+            const hist = appState.auditHistory || [];
+            if (hist.length === 0) {
+                histEl.innerHTML = `<p class="text-xs text-slate-400">Edits, quick-fixes, and audit runs will appear here automatically.</p>`;
+            } else {
+                histEl.innerHTML = hist.map(h => `
+                    <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-bold text-[#1B365D]">${h.action}</span>
+                            <span class="text-[10px] font-mono text-slate-400">${h.time}</span>
+                        </div>
+                        <p class="text-[11px] text-slate-600 mt-0.5">${h.detail}</p>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function toggleAutoAuditSetting(enabled) {
+            appState.auditConfig.autoAuditOnEdit = Boolean(enabled);
+            logAuditEvent("Auto-Audit Setting", `Auto-Audit On Edit ${enabled ? 'enabled' : 'paused'}.`);
+            saveState();
+            showToast(`Auto-Audit On Edit ${enabled ? 'enabled' : 'paused'}.`);
+        }
+
+        function updateAuditBaselines() {
+            const chromeVal = parseInt(document.getElementById('baselineChromeMajor').value, 10) || 138;
+            const buildVal = document.getElementById('baselineWin11Build').value || '23H2';
+            appState.auditConfig.targetChromeMajor = chromeVal;
+            appState.auditConfig.targetWin11Build = buildVal;
+            logAuditEvent("Baseline Updated", `Target Chrome v${chromeVal}+ | Target Windows 11 ${buildVal}+.`);
+            saveState();
+            refreshAllViews();
+            showToast(`Updated audit baseline (Chrome v${chromeVal}+, Win 11 ${buildVal}+).`);
+        }
+
+        function manualRunAutoAudit(logIt = true) {
+            const report = runAutoAudit();
+            if (logIt) {
+                logAuditEvent("Manual Auto-Audit Scan", `Health Score: ${report.healthScore}% (${report.findings.length} open findings).`);
+                saveState();
+            }
+            refreshAllViews();
+            showToast(`Auto Audit complete: ${report.healthScore}% Health (${report.findings.length} open findings).`);
+        }
+
+        function applyQuickFix(fixType, index) {
+            const w = appState.workstations[index];
+            if (!w) return;
+
+            if (fixType === 'UPDATE_CHROME') {
+                const targetVer = `${appState.auditConfig.targetChromeMajor}.0.7204.158`;
+                const prev = w.chrome;
+                w.chrome = targetVer;
+                w.notes = `Up to date (Chrome ${appState.auditConfig.targetChromeMajor})`;
+                logAuditEvent("Quick Fix: Chrome", `${w.id} (${w.user}) updated from ${prev} to ${targetVer}.`);
+                showToast(`Updated ${w.id} Chrome to v${targetVer}`);
+            } else if (fixType === 'UPGRADE_WIN11') {
+                const targetBuild = appState.auditConfig.targetWin11Build || '23H2';
+                const prev = `${w.os} ${w.build}`;
+                w.os = "Windows 11 Pro";
+                w.build = targetBuild;
+                w.status = "Active";
+                w.notes = `Upgraded from ${prev} to Windows 11 Pro ${targetBuild}`;
+                logAuditEvent("Quick Fix: OS Upgrade", `${w.id} (${w.user}) upgraded to Windows 11 Pro ${targetBuild}.`);
+                showToast(`Marked ${w.id} upgraded to Windows 11 Pro ${targetBuild}`);
+            } else if (fixType === 'AUTO_RENAME_HOST') {
+                const prefix = `SRB-${w.dept === 'BOM' ? 'BOD' : w.dept}-DES`;
+                const existing = new Set(appState.workstations.map(x => (x.hostname || '').toUpperCase()));
+                let num = 1;
+                let candidate = `${prefix}${String(num).padStart(3, '0')}`;
+                while (existing.has(candidate)) {
+                    num++;
+                    candidate = `${prefix}${String(num).padStart(3, '0')}`;
+                }
+                const oldHost = w.hostname;
+                w.hostname = candidate;
+                w.notes = `Renamed from duplicate ${oldHost} to ${candidate}`;
+                logAuditEvent("Quick Fix: AD Hostname", `${w.id} (${w.user}) renamed from ${oldHost} to ${candidate}.`);
+                showToast(`Renamed ${w.id} hostname to ${candidate}`);
+            } else if (fixType === 'ENABLE_KSE') {
+                w.kse = "Yes";
+                logAuditEvent("Quick Fix: KSE License", `Enabled KSE client on ${w.id} (${w.user}).`);
+                showToast(`Set KSE = Yes on ${w.id}`);
+            }
+
+            saveState();
+            refreshAllViews();
+        }
+
+        function bulkSyncAuditNotes() {
+            const report = runAutoAudit();
+            const findingsByWs = {};
+            report.findings.forEach(f => {
+                if (f.assetType === 'workstation') {
+                    findingsByWs[f.index] = findingsByWs[f.index] || [];
+                    findingsByWs[f.index].push(f.category);
+                }
+            });
+
+            let updatedCount = 0;
+            appState.workstations.forEach((w, idx) => {
+                if (w.status === 'Vacant / Spare') return;
+                const issues = findingsByWs[idx];
+                if (!issues || issues.length === 0) {
+                    const cleanNote = `Compliant (Win 11 ${w.build}, Chrome ${parseMajorVersion(w.chrome) || w.chrome})`;
+                    if (w.notes !== cleanNote) {
+                        w.notes = cleanNote;
+                        updatedCount++;
+                    }
+                } else {
+                    const syncNote = `Audit Alert: ${issues.join('; ')}`;
+                    if (w.notes !== syncNote) {
+                        w.notes = syncNote;
+                        updatedCount++;
+                    }
+                }
+            });
+
+            logAuditEvent("Bulk Notes Sync", `Synchronized audit remarks across ${updatedCount} workstation record(s).`);
+            saveState();
+            refreshAllViews();
+            showToast(`Synchronized audit notes across ${updatedCount} workstation(s).`);
+        }
+
+        function clearAuditHistory() {
+            appState.auditHistory = [];
+            saveState();
+            renderAutoAuditCenter();
+            showToast("Cleared audit change history log.");
+        }
+
+        // =========================================================================
+        // 4. INTERACTIVE CHART.JS VISUALIZATIONS
+        // =========================================================================
+        function renderCharts() {
+            const ws = appState.workstations;
+            const depts = ['BOM', 'CSD', 'CRD', 'GAG'];
+
+            const activeByDept = depts.map(d => ws.filter(w => w.dept === d && w.status === 'Active').length);
+            const upgradeByDept = depts.map(d => ws.filter(w => w.dept === d && (w.status === 'Upgrade Needed' || w.status === 'Replace / Hardware Limit')).length);
+            const criticalByDept = depts.map(d => ws.filter(w => w.dept === d && w.status === 'Critical Risk (Win 7)').length);
+            const vacantByDept = depts.map(d => ws.filter(w => w.dept === d && w.status === 'Vacant / Spare').length);
+
+            if (charts.dept) charts.dept.destroy();
+            charts.dept = new Chart(document.getElementById('deptChart'), {
+                type: 'bar',
+                data: {
+                    labels: depts,
+                    datasets: [
+                        { label: 'Active (Win 11)', data: activeByDept, backgroundColor: '#10B981', borderRadius: 4 },
+                        { label: 'Upgrade / HW Limit', data: upgradeByDept, backgroundColor: '#F59E0B', borderRadius: 4 },
+                        { label: 'Critical (Win 7)', data: criticalByDept, backgroundColor: '#E11D48', borderRadius: 4 },
+                        { label: 'Vacant / Spare', data: vacantByDept, backgroundColor: '#CBD5E1', borderRadius: 4 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } },
+                    scales: {
+                        x: { stacked: true, grid: { display: false } },
+                        y: { stacked: true, beginAtZero: true, ticks: { stepSize: 2 } }
+                    }
+                }
+            });
+
+            // OS Distribution
+            const assigned = ws.filter(w => w.status !== 'Vacant / Spare');
+            const win11_24 = assigned.filter(w => w.os.includes('11') && w.build === '24H2').length;
+            const win11_23 = assigned.filter(w => w.os.includes('11') && w.build === '23H2').length;
+            const win11_21 = assigned.filter(w => w.os.includes('11') && w.build === '21H2').length;
+            const win10 = assigned.filter(w => w.os.includes('10')).length;
+            const win7 = assigned.filter(w => w.os.includes('7')).length;
+
+            if (charts.os) charts.os.destroy();
+            charts.os = new Chart(document.getElementById('osChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Win 11 (23H2)', 'Win 11 (24H2)', 'Win 11 (21H2 Limit)', 'Win 10 Pro', 'Win 7 SP1'],
+                    datasets: [{
+                        data: [win11_23, win11_24, win11_21, win10, win7],
+                        backgroundColor: ['#10B981', '#059669', '#F59E0B', '#D97706', '#E11D48'],
+                        borderWidth: 2,
+                        borderColor: '#FFFFFF'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '62%',
+                    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } }
+                }
+            });
+
+            // Network Breakdown
+            const net = appState.networkDevices;
+            const categories = [
+                'Printer / MFP',
+                'ATM Terminal',
+                'ATM Camera',
+                'IP Phone / Telecom',
+                'Money Counter',
+                'File Server',
+                'CCTV Recorder'
+            ];
+            const catCounts = categories.map(c => net.filter(n => n.category === c).length);
+
+            if (charts.net) charts.net.destroy();
+            charts.net = new Chart(document.getElementById('netChart'), {
+                type: 'bar',
+                data: {
+                    labels: categories,
+                    datasets: [{
+                        label: 'Devices',
+                        data: catCounts,
+                        backgroundColor: '#1B365D',
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { beginAtZero: true, ticks: { stepSize: 2 } },
+                        y: { grid: { display: false }, ticks: { font: { size: 11 } } }
+                    }
+                }
+            });
+        }
+
+        // =========================================================================
+        // 5. WORKSTATIONS CRUD & TABLE RENDERING
+        // =========================================================================
+        function getStatusBadge(status) {
+            switch (status) {
+                case 'Active':
+                    return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>Active</span>`;
+                case 'Upgrade Needed':
+                    return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 border border-amber-200"><span class="w-1.5 h-1.5 rounded-full bg-amber-600"></span>Upgrade Needed</span>`;
+                case 'Replace / Hardware Limit':
+                    return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 border border-amber-200"><span class="w-1.5 h-1.5 rounded-full bg-amber-600"></span>Hardware Limit</span>`;
+                case 'Critical Risk (Win 7)':
+                    return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-800 border border-rose-200"><span class="w-1.5 h-1.5 rounded-full bg-rose-600"></span>Critical Win 7</span>`;
+                default:
+                    return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">Vacant / Spare</span>`;
+            }
+        }
+
+        function renderWorkstationsTable() {
+            const query = (document.getElementById('wsSearch').value || '').toLowerCase().trim();
+            const deptFilter = document.getElementById('wsDeptFilter').value;
+            const statusFilter = document.getElementById('wsStatusFilter').value;
+
+            // Detect duplicate hostnames for visual badge warning
+            const hostCounts = {};
+            appState.workstations.forEach(w => {
+                if (w.hostname && w.hostname !== '-') {
+                    hostCounts[w.hostname] = (hostCounts[w.hostname] || 0) + 1;
+                }
+            });
+
+            const filtered = appState.workstations
+                .map((item, originalIndex) => ({ item, originalIndex }))
+                .filter(({ item }) => {
+                    if (deptFilter !== 'ALL' && item.dept !== deptFilter) return false;
+                    if (statusFilter !== 'ALL' && item.status !== statusFilter) return false;
+                    if (query) {
+                        const hay = `${item.id} ${item.dept} ${item.user} ${item.role} ${item.model} ${item.hostname} ${item.os} ${item.build} ${item.chrome} ${item.ip} ${item.notes}`.toLowerCase();
+                        if (!hay.includes(query)) return false;
+                    }
+                    return true;
+                });
+
+            const tbody = document.getElementById('wsTableBody');
+            const empty = document.getElementById('wsEmptyState');
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            tbody.innerHTML = filtered.map(({ item, originalIndex }) => {
+                const isDupHost = item.hostname && item.hostname !== '-' && hostCounts[item.hostname] > 1;
+                const isOutdatedChrome = item.chrome && item.chrome !== '-' && item.chrome !== 'N/A' && !item.chrome.startsWith('138');
+                const rowBg = item.status === 'Critical Risk (Win 7)' ? 'bg-rose-50/40' :
+                              item.status === 'Vacant / Spare' ? 'bg-slate-50/60 text-slate-500' : 'hover:bg-slate-50';
+
+                return `
+                    <tr class="${rowBg} transition">
+                        <td class="py-3 px-3 font-mono font-semibold text-[#1B365D] whitespace-nowrap">${item.id}</td>
+                        <td class="py-3 px-3">
+                            <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-700">${item.dept}</span>
+                        </td>
+                        <td class="py-3 px-3">
+                            <div class="font-semibold text-slate-800">${item.user}</div>
+                            <div class="text-[11px] text-slate-500">${item.role}</div>
+                        </td>
+                        <td class="py-3 px-3">
+                            <div class="text-slate-800">${item.model}</div>
+                            <div class="font-mono text-[11px] ${isDupHost ? 'text-rose-600 font-bold' : 'text-slate-500'}">
+                                ${item.hostname}
+                                ${isDupHost ? '<span class="ml-1 px-1.5 py-0.2 rounded bg-rose-100 text-rose-700 text-[10px]">DUP</span>' : ''}
+                            </div>
+                        </td>
+                        <td class="py-3 px-3 whitespace-nowrap">
+                            <div class="text-slate-800">${item.os}</div>
+                            <div class="text-[11px] text-slate-500">Build: ${item.build}</div>
+                        </td>
+                        <td class="py-3 px-3 font-mono text-[11px] whitespace-nowrap">
+                            ${isOutdatedChrome
+                                ? `<span class="text-amber-700 font-semibold" title="Update to 138 recommended">${item.chrome}</span>`
+                                : `<span class="text-slate-600">${item.chrome}</span>`}
+                        </td>
+                        <td class="py-3 px-3 font-mono text-xs text-slate-700 whitespace-nowrap">${item.ip}</td>
+                        <td class="py-3 px-3 text-center">
+                            <span class="px-1.5 py-0.5 rounded text-[11px] font-semibold ${item.kse === 'Yes' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}">${item.kse}</span>
+                        </td>
+                        <td class="py-3 px-3 whitespace-nowrap">${getStatusBadge(item.status)}</td>
+                        <td class="py-3 px-3 text-xs text-slate-600 max-w-xs">${item.notes || '-'}</td>
+                        <td class="py-3 px-3 text-right whitespace-nowrap">
+                            <button onclick="openWsModal(${originalIndex})" class="p-1.5 rounded-lg text-slate-600 hover:text-[#1B365D] hover:bg-slate-100" title="Edit Workstation">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                            </button>
+                            <button onclick="confirmDeleteWs(${originalIndex})" class="p-1.5 rounded-lg text-slate-600 hover:text-rose-600 hover:bg-rose-50" title="Delete Workstation">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function openWsModal(index = -1) {
+            document.getElementById('wsEditIndex').value = index;
+            if (index >= 0) {
+                const w = appState.workstations[index];
+                document.getElementById('wsModalTitle').textContent = `Edit Workstation — ${w.id}`;
+                document.getElementById('wsId').value = w.id;
+                document.getElementById('wsDept').value = w.dept;
+                document.getElementById('wsStatus').value = w.status;
+                document.getElementById('wsUser').value = w.user;
+                document.getElementById('wsRole').value = w.role;
+                document.getElementById('wsModel').value = w.model === '-' ? '' : w.model;
+                document.getElementById('wsHostname').value = w.hostname === '-' ? '' : w.hostname;
+                document.getElementById('wsOs').value = w.os === '-' ? '' : w.os;
+                document.getElementById('wsBuild').value = w.build === '-' ? '' : w.build;
+                document.getElementById('wsChrome').value = w.chrome === '-' ? '' : w.chrome;
+                document.getElementById('wsIp').value = w.ip === '-' ? '' : w.ip;
+                document.getElementById('wsKse').value = w.kse || 'Yes';
+                document.getElementById('wsNotes').value = w.notes || '';
+            } else {
+                const nextNum = String(appState.workstations.length + 1).padStart(3, '0');
+                document.getElementById('wsModalTitle').textContent = "Add New Workstation";
+                document.getElementById('wsForm').reset();
+                document.getElementById('wsId').value = `SRB-PC-${nextNum}`;
+                document.getElementById('wsOs').value = "Windows 11 Pro";
+                document.getElementById('wsBuild').value = "24H2";
+                document.getElementById('wsChrome').value = "138.0.7204.158";
+            }
+            const modal = document.getElementById('wsModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeWsModal() {
+            const modal = document.getElementById('wsModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveWorkstation(e) {
+            e.preventDefault();
+            const idx = parseInt(document.getElementById('wsEditIndex').value, 10);
+            const record = {
+                id: document.getElementById('wsId').value.trim(),
+                dept: document.getElementById('wsDept').value,
+                user: document.getElementById('wsUser').value.trim(),
+                role: document.getElementById('wsRole').value.trim(),
+                model: document.getElementById('wsModel').value.trim() || '-',
+                hostname: document.getElementById('wsHostname').value.trim() || '-',
+                os: document.getElementById('wsOs').value.trim() || '-',
+                build: document.getElementById('wsBuild').value.trim() || '-',
+                chrome: document.getElementById('wsChrome').value.trim() || '-',
+                ip: document.getElementById('wsIp').value.trim() || '-',
+                kse: document.getElementById('wsKse').value,
+                status: document.getElementById('wsStatus').value,
+                notes: document.getElementById('wsNotes').value.trim()
+            };
+
+            if (idx >= 0) {
+                const prev = appState.workstations[idx];
+                appState.workstations[idx] = record;
+                logAuditEvent("Workstation Updated", `${record.id} (${record.user}) modified [OS: ${record.os} ${record.build}, Chrome: ${record.chrome}, Status: ${record.status}].`);
+                showToast(`Updated ${record.id} (${record.user})`);
+            } else {
+                appState.workstations.push(record);
+                logAuditEvent("Workstation Added", `Added ${record.id} (${record.user}, ${record.dept}, IP: ${record.ip}).`);
+                showToast(`Added new workstation ${record.id}`);
+            }
+            saveState();
+            closeWsModal();
+            if (appState.auditConfig.autoAuditOnEdit !== false) {
+                runAutoAudit();
+            }
+            refreshAllViews();
+        }
+
+        function confirmDeleteWs(index) {
+            const w = appState.workstations[index];
+            openConfirmModal(
+                "Delete Workstation Record",
+                `Remove ${w.id} (${w.user}) from the branch inventory?`,
+                () => {
+                    appState.workstations.splice(index, 1);
+                    logAuditEvent("Workstation Deleted", `Removed ${w.id} (${w.user}) from inventory.`);
+                    saveState();
+                    if (appState.auditConfig.autoAuditOnEdit !== false) runAutoAudit();
+                    refreshAllViews();
+                    showToast(`Deleted ${w.id}`);
+                }
+            );
+        }
+
+        // =========================================================================
+        // 6. NETWORK & PERIPHERALS CRUD & TABLE RENDERING
+        // =========================================================================
+        function renderNetworkTable() {
+            const query = (document.getElementById('netSearch').value || '').toLowerCase().trim();
+            const catFilter = document.getElementById('netCatFilter').value;
+
+            const filtered = appState.networkDevices
+                .map((item, originalIndex) => ({ item, originalIndex }))
+                .filter(({ item }) => {
+                    if (catFilter !== 'ALL' && item.category !== catFilter) return false;
+                    if (query) {
+                        const hay = `${item.category} ${item.name} ${item.location} ${item.ip} ${item.status} ${item.notes}`.toLowerCase();
+                        if (!hay.includes(query)) return false;
+                    }
+                    return true;
+                });
+
+            const tbody = document.getElementById('netTableBody');
+            const empty = document.getElementById('netEmptyState');
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            tbody.innerHTML = filtered.map(({ item, originalIndex }, idx) => {
+                const statusBadge = item.status === 'Online'
+                    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>Online</span>`
+                    : item.status === 'Maintenance'
+                    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800"><span class="w-1.5 h-1.5 rounded-full bg-amber-600"></span>Maintenance</span>`
+                    : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-800"><span class="w-1.5 h-1.5 rounded-full bg-rose-600"></span>Offline</span>`;
+
+                return `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3 px-3 text-slate-400 font-mono text-xs">${idx + 1}</td>
+                        <td class="py-3 px-3 whitespace-nowrap">
+                            <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-700">${item.category}</span>
+                        </td>
+                        <td class="py-3 px-3 font-semibold text-slate-800">${item.name}</td>
+                        <td class="py-3 px-3 text-slate-600">${item.location}</td>
+                        <td class="py-3 px-3 font-mono text-xs font-semibold text-[#1B365D] whitespace-nowrap">${item.ip}</td>
+                        <td class="py-3 px-3 whitespace-nowrap">${statusBadge}</td>
+                        <td class="py-3 px-3 text-xs text-slate-600">${item.notes || '-'}</td>
+                        <td class="py-3 px-3 text-right whitespace-nowrap">
+                            <button onclick="openNetModal(${originalIndex})" class="p-1.5 rounded-lg text-slate-600 hover:text-[#1B365D] hover:bg-slate-100" title="Edit Device">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                            </button>
+                            <button onclick="confirmDeleteNet(${originalIndex})" class="p-1.5 rounded-lg text-slate-600 hover:text-rose-600 hover:bg-rose-50" title="Delete Device">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function openNetModal(index = -1) {
+            document.getElementById('netEditIndex').value = index;
+            if (index >= 0) {
+                const d = appState.networkDevices[index];
+                document.getElementById('netModalTitle').textContent = `Edit Device — ${d.name}`;
+                document.getElementById('netCategory').value = d.category;
+                document.getElementById('netIp').value = d.ip;
+                document.getElementById('netName').value = d.name;
+                document.getElementById('netLocation').value = d.location;
+                document.getElementById('netStatus').value = d.status || 'Online';
+                document.getElementById('netNotes').value = d.notes || '';
+            } else {
+                document.getElementById('netModalTitle').textContent = "Add New Network / Peripheral Device";
+                document.getElementById('netForm').reset();
+            }
+            const modal = document.getElementById('netModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeNetModal() {
+            const modal = document.getElementById('netModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveNetworkDevice(e) {
+            e.preventDefault();
+            const idx = parseInt(document.getElementById('netEditIndex').value, 10);
+            const record = {
+                category: document.getElementById('netCategory').value,
+                ip: document.getElementById('netIp').value.trim(),
+                name: document.getElementById('netName').value.trim(),
+                location: document.getElementById('netLocation').value.trim(),
+                status: document.getElementById('netStatus').value,
+                notes: document.getElementById('netNotes').value.trim()
+            };
+
+            if (idx >= 0) {
+                appState.networkDevices[idx] = record;
+                logAuditEvent("Network Device Updated", `Updated ${record.name} (${record.ip}, ${record.status}).`);
+                showToast(`Updated ${record.name} (${record.ip})`);
+            } else {
+                appState.networkDevices.push(record);
+                logAuditEvent("Network Device Added", `Added ${record.name} (${record.category}, IP: ${record.ip}).`);
+                showToast(`Added ${record.name} (${record.ip})`);
+            }
+            saveState();
+            closeNetModal();
+            if (appState.auditConfig.autoAuditOnEdit !== false) runAutoAudit();
+            refreshAllViews();
+        }
+
+        function confirmDeleteNet(index) {
+            const d = appState.networkDevices[index];
+            openConfirmModal(
+                "Delete Network Device",
+                `Remove ${d.name} (${d.ip}) from the network inventory?`,
+                () => {
+                    appState.networkDevices.splice(index, 1);
+                    logAuditEvent("Network Device Deleted", `Removed ${d.name} (${d.ip}) from inventory.`);
+                    saveState();
+                    if (appState.auditConfig.autoAuditOnEdit !== false) runAutoAudit();
+                    refreshAllViews();
+                    showToast(`Removed ${d.name}`);
+                }
+            );
+        }
+
+        // =========================================================================
+        // 7. VISUAL SUBNET IP MAP (10.20.30.1 - 10.20.30.254)
+        // =========================================================================
+        function renderSubnetMap() {
+            const ipLookup = {};
+
+            appState.workstations.forEach(w => {
+                if (w.ip && w.ip.startsWith('10.20.30.')) {
+                    const octet = parseInt(w.ip.split('.')[3], 10);
+                    ipLookup[octet] = ipLookup[octet] || [];
+                    ipLookup[octet].push({
+                        type: 'Workstation',
+                        title: `${w.id} — ${w.user}`,
+                        sub: `${w.dept} | ${w.hostname} | ${w.os} (${w.status})`,
+                        isRisk: w.status !== 'Active'
+                    });
+                }
+            });
+
+            appState.networkDevices.forEach(d => {
+                if (d.ip && d.ip.startsWith('10.20.30.')) {
+                    const octet = parseInt(d.ip.split('.')[3], 10);
+                    ipLookup[octet] = ipLookup[octet] || [];
+                    const isAtmOrCctv = d.category.includes('ATM') || d.category.includes('CCTV');
+                    ipLookup[octet].push({
+                        type: isAtmOrCctv ? 'ATM_CCTV' : 'Infra',
+                        title: `${d.name} (${d.category})`,
+                        sub: `Location: ${d.location} | ${d.notes || 'Online'}`,
+                        isRisk: false
+                    });
+                }
+            });
+
+            window._subnetLookup = ipLookup;
+            const tiles = [];
+
+            for (let i = 1; i <= 254; i++) {
+                const entries = ipLookup[i];
+                let tileClass = "bg-slate-50 border-slate-200 text-slate-500 hover:border-[#1B365D]";
+                let badgeDot = "";
+
+                if (entries && entries.length > 0) {
+                    const first = entries[0];
+                    if (first.type === 'Workstation') {
+                        tileClass = first.isRisk
+                            ? "bg-amber-500 border-amber-600 text-white font-bold shadow-xs"
+                            : "bg-emerald-600 border-emerald-700 text-white font-bold shadow-xs";
+                    } else if (first.type === 'ATM_CCTV') {
+                        tileClass = "bg-indigo-600 border-indigo-700 text-white font-bold shadow-xs";
+                    } else {
+                        tileClass = "bg-sky-600 border-sky-700 text-white font-bold shadow-xs";
+                    }
+                    if (entries.length > 1) {
+                        badgeDot = `<span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-rose-500 border border-white"></span>`;
+                    }
+                }
+
+                tiles.push(`
+                    <button onclick="inspectIp(${i})" title="10.20.30.${i}${entries ? ': ' + entries.map(e => e.title).join(' & ') : ' (Available)'}"
+                        class="relative py-1.5 px-1 rounded-md border text-[11px] font-mono text-center transition hover:scale-105 ${tileClass}">
+                        .${i}
+                        ${badgeDot}
+                    </button>
+                `);
+            }
+
+            document.getElementById('subnetGrid').innerHTML = tiles.join('');
+        }
+
+        function inspectIp(octet) {
+            const entries = window._subnetLookup[octet];
+            const panel = document.getElementById('ipInspector');
+            const ipStr = `10.20.30.${octet}`;
+
+            if (!entries || entries.length === 0) {
+                panel.innerHTML = `
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full">
+                        <div>
+                            <span class="px-2 py-0.5 rounded text-xs font-mono font-bold bg-slate-200 text-slate-700">${ipStr}</span>
+                            <span class="ml-2 text-xs sm:text-sm font-semibold text-slate-700">Available / Unassigned IP Address</span>
+                            <p class="text-xs text-slate-500 mt-0.5">This host address is currently free in subnet 10.20.30.0/24.</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="openWsModal(); document.getElementById('wsIp').value='${ipStr}';" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#1B365D] text-white hover:bg-[#12243F]">
+                                + Assign Workstation
+                            </button>
+                            <button onclick="openNetModal(); document.getElementById('netIp').value='${ipStr}';" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50">
+                                + Assign Device
+                            </button>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            panel.innerHTML = `
+                <div class="space-y-2 w-full">
+                    <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded text-xs font-mono font-bold bg-[#1B365D] text-white">${ipStr}</span>
+                        <span class="text-xs font-semibold text-emerald-700">${entries.length} Assigned Endpoint${entries.length > 1 ? 's' : ''}</span>
+                    </div>
+                    ${entries.map(e => `
+                        <div class="p-2.5 rounded-lg bg-white border border-slate-200">
+                            <div class="text-xs sm:text-sm font-bold text-slate-800">${e.title}</div>
+                            <div class="text-xs text-slate-500">${e.sub}</div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        // =========================================================================
+        // 8. CREDENTIALS VAULT RENDERING & CRUD
+        // =========================================================================
+        function renderVault() {
+            const grid = document.getElementById('vaultGrid');
+            grid.innerHTML = appState.vault.map((v, idx) => {
+                const isRevealed = allVaultRevealed || revealedIndices.has(idx);
+                return `
+                    <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 flex flex-col justify-between gap-3">
+                        <div>
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <h3 class="text-sm font-bold text-slate-800">${v.system}</h3>
+                                    <p class="text-[11px] font-mono text-slate-500 mt-0.5">${v.scope || 'Branch Infrastructure'}</p>
+                                </div>
+                                <div class="flex items-center gap-1">
+                                    <button onclick="openVaultModal(${idx})" class="p-1.5 text-slate-500 hover:text-[#1B365D] rounded" title="Edit">
+                                        <i class="fa-solid fa-pen-to-square text-xs"></i>
+                                    </button>
+                                    <button onclick="confirmDeleteVault(${idx})" class="p-1.5 text-slate-500 hover:text-rose-600 rounded" title="Delete">
+                                        <i class="fa-solid fa-trash-can text-xs"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="mt-3 space-y-2 bg-white p-3 rounded-lg border border-slate-200">
+                                <div class="flex items-center justify-between text-xs">
+                                    <span class="text-slate-400">Username:</span>
+                                    <span class="font-mono font-semibold text-slate-800">${v.username}</span>
+                                </div>
+                                <div class="flex items-center justify-between text-xs">
+                                    <span class="text-slate-400">Password:</span>
+                                    <span class="font-mono font-semibold ${isRevealed ? 'text-rose-700' : 'text-slate-400'}">
+                                        ${isRevealed ? v.password : '••••••••••••'}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <button onclick="togglePassword(${idx})" class="flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition">
+                                <i class="fa-solid ${isRevealed ? 'fa-eye-slash' : 'fa-eye'} mr-1"></i>
+                                ${isRevealed ? 'Mask' : 'Reveal'}
+                            </button>
+                            <button onclick="copySecret('${v.password.replace(/'/g, "\\'")}')" class="flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold bg-[#1B365D] hover:bg-[#12243F] text-white transition">
+                                <i class="fa-regular fa-copy mr-1"></i>
+                                Copy Pass
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function togglePassword(idx) {
+            if (revealedIndices.has(idx)) revealedIndices.delete(idx);
+            else revealedIndices.add(idx);
+            renderVault();
+        }
+
+        function toggleAllPasswords() {
+            allVaultRevealed = !allVaultRevealed;
+            if (!allVaultRevealed) revealedIndices.clear();
+            const btn = document.getElementById('toggleAllVaultBtn');
+            btn.innerHTML = allVaultRevealed
+                ? `<i class="fa-solid fa-eye-slash"></i><span>Mask All</span>`
+                : `<i class="fa-solid fa-eye"></i><span>Reveal All</span>`;
+            renderVault();
+        }
+
+        function copySecret(text) {
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            document.body.appendChild(temp);
+            temp.select();
+            try {
+                document.execCommand('copy');
+                showToast("Password copied to clipboard.");
+            } catch (e) {
+                showToast("Copy failed.", true);
+            }
+            document.body.removeChild(temp);
+        }
+
+        function openVaultModal(index = -1) {
+            document.getElementById('vaultEditIndex').value = index;
+            if (index >= 0) {
+                const v = appState.vault[index];
+                document.getElementById('vaultModalTitle').textContent = "Edit Credential";
+                document.getElementById('vaultSystem').value = v.system;
+                document.getElementById('vaultScope').value = v.scope || '';
+                document.getElementById('vaultUser').value = v.username;
+                document.getElementById('vaultPass').value = v.password;
+            } else {
+                document.getElementById('vaultModalTitle').textContent = "Add New Credential";
+                document.getElementById('vaultForm').reset();
+            }
+            const modal = document.getElementById('vaultModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeVaultModal() {
+            const modal = document.getElementById('vaultModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveVaultItem(e) {
+            e.preventDefault();
+            const idx = parseInt(document.getElementById('vaultEditIndex').value, 10);
+            const record = {
+                system: document.getElementById('vaultSystem').value.trim(),
+                scope: document.getElementById('vaultScope').value.trim(),
+                username: document.getElementById('vaultUser').value.trim(),
+                password: document.getElementById('vaultPass').value
+            };
+            if (idx >= 0) {
+                appState.vault[idx] = record;
+                showToast(`Updated credentials for ${record.system}`);
+            } else {
+                appState.vault.push(record);
+                showToast(`Added credentials for ${record.system}`);
+            }
+            saveState();
+            closeVaultModal();
+            renderVault();
+        }
+
+        function confirmDeleteVault(index) {
+            const v = appState.vault[index];
+            openConfirmModal(
+                "Delete Credential Entry",
+                `Remove credentials for "${v.system}" from the vault?`,
+                () => {
+                    appState.vault.splice(index, 1);
+                    saveState();
+                    renderVault();
+                    showToast(`Deleted ${v.system}`);
+                }
+            );
+        }
+
+        // =========================================================================
+        // 9. EXPORT / IMPORT JSON & CSV BACKUPS
+        // =========================================================================
+        function exportJSON() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appState, null, 2));
+            const a = document.createElement('a');
+            a.setAttribute("href", dataStr);
+            a.setAttribute("download", `BIDC_SiemReap_IT_Assets_${new Date().toISOString().slice(0,10)}.json`);
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            showToast("Exported JSON backup file.");
+        }
+
+        function importJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!Array.isArray(parsed.workstations) || !Array.isArray(parsed.networkDevices)) {
+                        throw new Error("Invalid schema");
+                    }
+                    appState = {
+                        workstations: parsed.workstations,
+                        networkDevices: parsed.networkDevices,
+                        vault: Array.isArray(parsed.vault) ? parsed.vault : DEFAULT_VAULT,
+                        auditConfig: Object.assign({
+                            autoAuditOnEdit: true,
+                            targetChromeMajor: 138,
+                            targetWin11Build: '23H2'
+                        }, parsed.auditConfig || {}),
+                        auditHistory: Array.isArray(parsed.auditHistory) ? parsed.auditHistory : [],
+                        lastModified: new Date().toISOString()
+                    };
+                    logAuditEvent("JSON Backup Restored", `Imported ${appState.workstations.length} workstations and ${appState.networkDevices.length} network devices.`);
+                    syncAuditConfigUI();
+                    saveState();
+                    runAutoAudit();
+                    refreshAllViews();
+                    showToast("Successfully restored asset database & ran auto-audit.");
+                } catch (err) {
+                    showToast("Invalid JSON backup file format.", true);
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        function exportCSV() {
+            const lines = [];
+            lines.push("=== WORKSTATIONS ===");
+            lines.push(["Asset ID", "Department", "User", "Role", "Model", "Hostname", "OS", "Build", "Chrome", "IP Address", "KSE", "Status", "Notes"].map(csvEscape).join(","));
+            appState.workstations.forEach(w => {
+                lines.push([w.id, w.dept, w.user, w.role, w.model, w.hostname, w.os, w.build, w.chrome, w.ip, w.kse, w.status, w.notes].map(csvEscape).join(","));
+            });
+            lines.push("");
+            lines.push("=== NETWORK & PERIPHERAL DEVICES ===");
+            lines.push(["Category", "Device Name", "Location", "IP Address", "Status", "Notes"].map(csvEscape).join(","));
+            appState.networkDevices.forEach(d => {
+                lines.push([d.category, d.name, d.location, d.ip, d.status, d.notes].map(csvEscape).join(","));
+            });
+
+            const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `BIDC_SiemReap_IT_Report_${new Date().toISOString().slice(0,10)}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showToast("Exported CSV inventory report.");
+        }
+
+        function csvEscape(val) {
+            const s = String(val ?? "");
+            if (s.includes(",") || s.includes('"') || s.includes("\n")) {
+                return `"${s.replace(/"/g, '""')}"`;
+            }
+            return s;
+        }
+
+        // =========================================================================
+        // 9B. CLIENT-SIDE PDF REPORT GENERATION (jsPDF + AutoTable)
+        // =========================================================================
+        function openPdfModal() {
+            const modal = document.getElementById('pdfModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closePdfModal() {
+            const modal = document.getElementById('pdfModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function getAuditFindingsData() {
+            const report = runAutoAudit();
+            if (!report.findings || report.findings.length === 0) {
+                return [[
+                    "PASSED",
+                    "All 7 Automated Audit Rules Passed",
+                    `Branch Compliance Health Score: ${report.healthScore}%. Zero active OS, browser, IP conflict, or AD hostname anomalies detected.`
+                ]];
+            }
+            return report.findings.map(f => [
+                f.severity,
+                `${f.category}: ${f.title}`,
+                f.detail
+            ]);
+        }
+
+        function drawPdfCorporateHeader(doc, title, subtitle) {
+            const pageWidth = doc.internal.pageSize.getWidth();
+            // BIDC Navy Header Banner
+            doc.setFillColor(27, 54, 93);
+            doc.rect(0, 0, pageWidth, 24, 'F');
+
+            // Gold Accent Strip
+            doc.setFillColor(245, 158, 11);
+            doc.rect(0, 24, pageWidth, 1.5, 'F');
+
+            doc.setTextColor(255, 255, 255);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(14);
+            doc.text("BIDC BANK — SIEM REAP BRANCH", 14, 10.5);
+
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(9.5);
+            doc.setTextColor(226, 232, 240);
+            doc.text(title, 14, 16.5);
+
+            doc.setFontSize(8);
+            doc.setTextColor(203, 213, 225);
+            const ts = `Generated: ${new Date().toLocaleString()} | Subnet: 10.20.30.0/24`;
+            doc.text(ts, pageWidth - 14, 10.5, { align: 'right' });
+            doc.text(subtitle, pageWidth - 14, 16.5, { align: 'right' });
+        }
+
+        function addPdfPageNumbers(doc) {
+            const pageCount = doc.internal.getNumberOfPages();
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const pageHeight = doc.internal.pageSize.getHeight();
+            for (let i = 1; i <= pageCount; i++) {
+                doc.setPage(i);
+                doc.setFont("helvetica", "normal");
+                doc.setFontSize(8);
+                doc.setTextColor(100, 116, 139);
+                doc.text(
+                    "BIDC Bank (Bank for Investment and Development of Cambodia) — Confidential IT Governance Audit",
+                    14,
+                    pageHeight - 7
+                );
+                doc.text(`Page ${i} of ${pageCount}`, pageWidth - 14, pageHeight - 7, { align: 'right' });
+            }
+        }
+
+        function generateFullAuditPDF() {
+            if (!window.jspdf || !window.jspdf.jsPDF) {
+                showToast("PDF library still loading. Please try again in a moment.", true);
+                return;
+            }
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const includeVault = document.getElementById('pdfIncludeVault').checked;
+            const m = computeMetrics();
+
+            drawPdfCorporateHeader(
+                doc,
+                "2026 IT Asset, Workstation & Network Infrastructure Audit Report",
+                `Health Score: ${m.healthScore}% | ${m.totalSlots} PCs + ${m.netCount} Network/Peripherals`
+            );
+
+            // Live KPI Summary Strip
+            const kpiBoxes = [
+                { label: "ASSIGNED PCs", val: `${m.assignedCount} (${m.vacantCount} Spare)` },
+                { label: "NETWORK DEVICES", val: `${m.netCount} Endpoints` },
+                { label: "WIN 11 COMPLIANCE", val: `${m.win11Pct}% (${m.win11Count}/${m.assignedCount})` },
+                { label: "OS / EOL RISKS", val: `${m.osRiskCount} PCs Flagged` },
+                { label: `CHROME (<v${m.targetChrome})`, val: `${m.outdatedChromeCount} Outdated` },
+                { label: "AUDIT HEALTH SCORE", val: `${m.healthScore}% (${m.openAuditCount} Open)` }
+            ];
+            const gap = 3;
+            const boxW = (pageWidth - 28 - gap * (kpiBoxes.length - 1)) / kpiBoxes.length;
+            kpiBoxes.forEach((box, i) => {
+                const x = 14 + i * (boxW + gap);
+                doc.setFillColor(248, 250, 252);
+                doc.setDrawColor(203, 213, 225);
+                doc.roundedRect(x, 29, boxW, 14, 1.5, 1.5, 'FD');
+                doc.setFont("helvetica", "bold");
+                doc.setFontSize(6.8);
+                doc.setTextColor(100, 116, 139);
+                doc.text(box.label, x + 2.5, 34);
+                doc.setFontSize(9.5);
+                doc.setTextColor(27, 54, 93);
+                doc.text(box.val, x + 2.5, 40);
+            });
+
+            // Section 1: Audit Findings Table
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(10);
+            doc.setTextColor(27, 54, 93);
+            doc.text(`1. Live Auto-Audit Security & Compliance Findings (${m.openAuditCount} Open)`, 14, 50);
+
+            doc.autoTable({
+                startY: 52.5,
+                head: [["Severity", "Audit Finding & Asset", "Technical Details & Remediation Guidance"]],
+                body: getAuditFindingsData(),
+                theme: 'grid',
+                styles: { fontSize: 7.4, cellPadding: 1.8, textColor: [30, 41, 59] },
+                headStyles: { fillColor: [27, 54, 93], textColor: [255, 255, 255], fontStyle: 'bold' },
+                columnStyles: {
+                    0: { cellWidth: 22, fontStyle: 'bold', halign: 'center' },
+                    1: { cellWidth: 85, fontStyle: 'bold' },
+                    2: { cellWidth: 'auto' }
+                },
+                didParseCell: function(data) {
+                    if (data.section === 'body' && data.column.index === 0) {
+                        const val = data.cell.raw;
+                        if (val === 'CRITICAL') {
+                            data.cell.styles.fillColor = [254, 226, 226];
+                            data.cell.styles.textColor = [153, 27, 27];
+                        } else if (val === 'HIGH' || val === 'MEDIUM') {
+                            data.cell.styles.fillColor = [254, 243, 199];
+                            data.cell.styles.textColor = [146, 64, 14];
+                        } else if (val === 'PASSED') {
+                            data.cell.styles.fillColor = [209, 250, 229];
+                            data.cell.styles.textColor = [6, 95, 70];
+                        } else {
+                            data.cell.styles.fillColor = [224, 242, 254];
+                            data.cell.styles.textColor = [7, 89, 133];
+                        }
+                    }
+                },
+                margin: { left: 14, right: 14 }
+            });
+
+            // Section 2: Complete Workstations Inventory
+            let nextY = doc.lastAutoTable.finalY + 8;
+            if (nextY > 175) {
+                doc.addPage();
+                nextY = 16;
+            }
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(10);
+            doc.setTextColor(27, 54, 93);
+            doc.text(`2. Branch Workstations Inventory (${appState.workstations.length} Slots)`, 14, nextY);
+
+            const wsRows = appState.workstations.map(w => [
+                w.id,
+                w.dept,
+                `${w.user}\n(${w.role})`,
+                w.model,
+                w.hostname,
+                `${w.os} (${w.build})`,
+                w.chrome,
+                w.ip,
+                w.kse,
+                w.status,
+                w.notes || '-'
+            ]);
+
+            doc.autoTable({
+                startY: nextY + 2.5,
+                head: [["Asset ID", "Dept", "User & Role", "Model", "AD Hostname", "OS / Build", "Chrome", "IP Address", "KSE", "Status", "Audit Notes"]],
+                body: wsRows,
+                theme: 'grid',
+                styles: { fontSize: 6.8, cellPadding: 1.6, overflow: 'linebreak', textColor: [30, 41, 59] },
+                headStyles: { fillColor: [27, 54, 93], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 7 },
+                columnStyles: {
+                    0: { cellWidth: 20, fontStyle: 'bold' },
+                    1: { cellWidth: 11, halign: 'center' },
+                    2: { cellWidth: 32 },
+                    3: { cellWidth: 28 },
+                    4: { cellWidth: 26 },
+                    5: { cellWidth: 24 },
+                    6: { cellWidth: 20 },
+                    7: { cellWidth: 20 },
+                    8: { cellWidth: 9, halign: 'center' },
+                    9: { cellWidth: 26, fontStyle: 'bold' },
+                    10: { cellWidth: 'auto' }
+                },
+                didParseCell: function(data) {
+                    if (data.section === 'body' && data.column.index === 9) {
+                        const st = String(data.cell.raw || '');
+                        if (st === 'Active') {
+                            data.cell.styles.fillColor = [209, 250, 229];
+                            data.cell.styles.textColor = [6, 95, 70];
+                        } else if (st.includes('Critical')) {
+                            data.cell.styles.fillColor = [254, 226, 226];
+                            data.cell.styles.textColor = [153, 27, 27];
+                        } else if (st.includes('Upgrade') || st.includes('Limit')) {
+                            data.cell.styles.fillColor = [254, 243, 199];
+                            data.cell.styles.textColor = [146, 64, 14];
+                        } else {
+                            data.cell.styles.fillColor = [241, 245, 249];
+                            data.cell.styles.textColor = [71, 85, 105];
+                        }
+                    }
+                },
+                margin: { left: 14, right: 14, bottom: 14 }
+            });
+
+            // Section 3: Network & Peripherals Inventory
+            nextY = doc.lastAutoTable.finalY + 8;
+            if (nextY > 175) {
+                doc.addPage();
+                nextY = 16;
+            }
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(10);
+            doc.setTextColor(27, 54, 93);
+            doc.text(`3. Network & Peripheral Infrastructure Inventory (${appState.networkDevices.length} Devices)`, 14, nextY);
+
+            const netRows = appState.networkDevices.map((d, idx) => [
+                String(idx + 1),
+                d.category,
+                d.name,
+                d.location,
+                d.ip,
+                d.status,
+                d.notes || '-'
+            ]);
+
+            doc.autoTable({
+                startY: nextY + 2.5,
+                head: [["#", "Category", "Device / Model Name", "Department / Location", "IP Address", "Status", "Technical Notes"]],
+                body: netRows,
+                theme: 'grid',
+                styles: { fontSize: 7.2, cellPadding: 1.8, textColor: [30, 41, 59] },
+                headStyles: { fillColor: [27, 54, 93], textColor: [255, 255, 255], fontStyle: 'bold' },
+                columnStyles: {
+                    0: { cellWidth: 10, halign: 'center' },
+                    1: { cellWidth: 34, fontStyle: 'bold' },
+                    2: { cellWidth: 50 },
+                    3: { cellWidth: 38 },
+                    4: { cellWidth: 26, fontStyle: 'bold' },
+                    5: { cellWidth: 20, halign: 'center' },
+                    6: { cellWidth: 'auto' }
+                },
+                margin: { left: 14, right: 14, bottom: 14 }
+            });
+
+            // Optional Section 4: Restricted Credentials Vault
+            if (includeVault && appState.vault.length > 0) {
+                nextY = doc.lastAutoTable.finalY + 8;
+                if (nextY > 170) {
+                    doc.addPage();
+                    nextY = 16;
+                }
+                doc.setFont("helvetica", "bold");
+                doc.setFontSize(10);
+                doc.setTextColor(153, 27, 27);
+                doc.text("4. Restricted IT Infrastructure Credentials Vault (CONFIDENTIAL — IT ADMIN ONLY)", 14, nextY);
+
+                const vaultRows = appState.vault.map(v => [v.system, v.scope || '-', v.username, v.password]);
+                doc.autoTable({
+                    startY: nextY + 2.5,
+                    head: [["System / Device", "Target IP / Scope", "Username", "Password"]],
+                    body: vaultRows,
+                    theme: 'grid',
+                    styles: { fontSize: 7.5, cellPadding: 2, textColor: [30, 41, 59] },
+                    headStyles: { fillColor: [153, 27, 27], textColor: [255, 255, 255], fontStyle: 'bold' },
+                    margin: { left: 14, right: 14, bottom: 14 }
+                });
+            }
+
+            addPdfPageNumbers(doc);
+            doc.save(`BIDC_SiemReap_IT_Asset_Report_${new Date().toISOString().slice(0, 10)}.pdf`);
+            closePdfModal();
+            showToast("Downloaded Full IT Asset Audit Report (PDF).");
+        }
+
+        function generateExecutiveSnapshotPDF() {
+            if (!window.jspdf || !window.jspdf.jsPDF) {
+                showToast("PDF library still loading. Please try again in a moment.", true);
+                return;
+            }
+            // Ensure charts are initialized even if user hasn't opened Overview tab recently
+            if (!charts.dept || !charts.os || !charts.net) {
+                renderCharts();
+            }
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const m = computeMetrics();
+
+            drawPdfCorporateHeader(
+                doc,
+                "Executive IT Infrastructure & Compliance Snapshot (2026)",
+                `Audit Health: ${m.healthScore}% | Win 11 Compliance: ${m.win11Pct}%`
+            );
+
+            // KPI Cards Row
+            const kpis = [
+                { label: "ASSIGNED WORKSTATIONS", value: `${m.assignedCount} PCs`, sub: `${m.vacantCount} Vacant / Spare Slots` },
+                { label: "NETWORK & PERIPHERALS", value: `${m.netCount} Units`, sub: "Printers, ATMs, CCTV, Phones" },
+                { label: "WIN 11 COMPLIANCE", value: `${m.win11Pct}%`, sub: `${m.win11Count} of ${m.assignedCount} Assigned PCs` },
+                { label: "OS / EOL RISK COUNT", value: `${m.osRiskCount} PCs`, sub: `${m.win10Count} Win10 • ${m.hwLimitCount} HW • ${m.win7Count} Win7` },
+                { label: `CHROME (<v${m.targetChrome})`, value: `${m.outdatedChromeCount} PCs`, sub: `Pending update to v${m.targetChrome}+` },
+                { label: "AUTO-AUDIT HEALTH", value: `${m.healthScore}%`, sub: `${m.openAuditCount} Open Finding${m.openAuditCount === 1 ? '' : 's'}` }
+            ];
+
+            const gap = 3;
+            const cardW = (pageWidth - 28 - gap * 5) / 6;
+            kpis.forEach((k, idx) => {
+                const x = 14 + idx * (cardW + gap);
+                doc.setFillColor(248, 250, 252);
+                doc.setDrawColor(203, 213, 225);
+                doc.roundedRect(x, 29, cardW, 19, 1.5, 1.5, 'FD');
+
+                doc.setFont("helvetica", "bold");
+                doc.setFontSize(6.5);
+                doc.setTextColor(100, 116, 139);
+                doc.text(k.label, x + 2.5, 34);
+
+                doc.setFontSize(11);
+                doc.setTextColor(27, 54, 93);
+                doc.text(k.value, x + 2.5, 40.5);
+
+                doc.setFont("helvetica", "normal");
+                doc.setFontSize(6.5);
+                doc.setTextColor(71, 85, 105);
+                doc.text(k.sub, x + 2.5, 45.5);
+            });
+
+            // Visual Charts Row (Captured directly from live Chart.js canvases)
+            const chartConfigs = [
+                { id: 'deptChart', title: "Department Workstation Readiness" },
+                { id: 'osChart', title: "Operating System Distribution" },
+                { id: 'netChart', title: "Network & Peripheral Breakdown" }
+            ];
+            const chartGap = 4;
+            const chartBoxW = (pageWidth - 28 - chartGap * 2) / 3;
+            const chartBoxH = 62;
+            const chartTopY = 52;
+
+            chartConfigs.forEach((cfg, idx) => {
+                const x = 14 + idx * (chartBoxW + chartGap);
+                doc.setFillColor(255, 255, 255);
+                doc.setDrawColor(203, 213, 225);
+                doc.roundedRect(x, chartTopY, chartBoxW, chartBoxH, 1.5, 1.5, 'FD');
+
+                doc.setFont("helvetica", "bold");
+                doc.setFontSize(8.5);
+                doc.setTextColor(30, 41, 59);
+                doc.text(cfg.title, x + 3, chartTopY + 5.5);
+
+                const canvas = document.getElementById(cfg.id);
+                if (canvas) {
+                    try {
+                        const imgData = canvas.toDataURL('image/png', 1.0);
+                        doc.addImage(imgData, 'PNG', x + 3, chartTopY + 8, chartBoxW - 6, chartBoxH - 10);
+                    } catch (err) {
+                        doc.setFontSize(7.5);
+                        doc.text("Chart snapshot unavailable", x + 5, chartTopY + 25);
+                    }
+                }
+            });
+
+            // Executive Audit Highlights Table at Bottom of Page
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(9.5);
+            doc.setTextColor(27, 54, 93);
+            doc.text("Priority IT Governance & Remediation Highlights", 14, 121);
+
+            doc.autoTable({
+                startY: 123,
+                head: [["Priority", "Risk Category", "Executive Summary & Recommended Action"]],
+                body: getAuditFindingsData(),
+                theme: 'grid',
+                styles: { fontSize: 7.4, cellPadding: 1.8, textColor: [30, 41, 59] },
+                headStyles: { fillColor: [27, 54, 93], textColor: [255, 255, 255], fontStyle: 'bold' },
+                columnStyles: {
+                    0: { cellWidth: 24, fontStyle: 'bold', halign: 'center' },
+                    1: { cellWidth: 68, fontStyle: 'bold' },
+                    2: { cellWidth: 'auto' }
+                },
+                didParseCell: function(data) {
+                    if (data.section === 'body' && data.column.index === 0) {
+                        const val = data.cell.raw;
+                        if (val === 'CRITICAL') {
+                            data.cell.styles.fillColor = [254, 226, 226];
+                            data.cell.styles.textColor = [153, 27, 27];
+                        } else if (val === 'HIGH RISK' || val === 'LIFECYCLE') {
+                            data.cell.styles.fillColor = [254, 243, 199];
+                            data.cell.styles.textColor = [146, 64, 14];
+                        } else {
+                            data.cell.styles.fillColor = [224, 242, 254];
+                            data.cell.styles.textColor = [7, 89, 133];
+                        }
+                    }
+                },
+                margin: { left: 14, right: 14, bottom: 12 }
+            });
+
+            addPdfPageNumbers(doc);
+            doc.save(`BIDC_SiemReap_Executive_Snapshot_${new Date().toISOString().slice(0, 10)}.pdf`);
+            closePdfModal();
+            showToast("Downloaded Executive Dashboard Snapshot (PDF).");
+        }
+
+        // =========================================================================
+        // 10. NAVIGATION, MODALS & UI UTILITIES
+        // =========================================================================
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`view-${tabName}`).classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('tab-active');
+                btn.classList.add('text-slate-600');
+            });
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            activeBtn.classList.add('tab-active');
+            activeBtn.classList.remove('text-slate-600');
+
+            if (tabName === 'overview') renderCharts();
+            if (tabName === 'audit') renderAutoAuditCenter();
+            if (tabName === 'subnet') renderSubnetMap();
+        }
+
+        function openResetModal() {
+            openConfirmModal(
+                "Reset to Original 2026 Audit",
+                "This will discard any local edits and restore the original 29 workstations, 40 network devices, and 5 credentials from the 2026 audit sheet.",
+                () => resetToDefaultState(true)
+            );
+        }
+
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmMessage').textContent = message;
+            const btn = document.getElementById('confirmActionBtn');
+            btn.onclick = () => {
+                closeConfirmModal();
+                onConfirm();
+            };
+            const modal = document.getElementById('confirmModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirmModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        let toastTimeout = null;
+        function showToast(msg, isError = false) {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toastIcon');
+            document.getElementById('toastText').textContent = msg;
+            icon.className = isError
+                ? "fa-solid fa-circle-exclamation text-rose-400"
+                : "fa-solid fa-circle-check text-emerald-400";
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex');
+            }, 3200);
+        }
+
+        function refreshAllViews() {
+            renderKPIs();
+            renderAuditAlerts();
+            renderAutoAuditCenter();
+            renderCharts();
+            renderWorkstationsTable();
+            renderNetworkTable();
+            renderSubnetMap();
+            renderVault();
+            updateFooterTimestamp();
+        }
+
+        // Initialize on Window Load
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            runAutoAudit();
+            refreshAllViews();
+        });
+    </script>
+</body>
+</html>
